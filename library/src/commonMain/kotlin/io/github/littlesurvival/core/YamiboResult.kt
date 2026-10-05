@@ -44,8 +44,19 @@ sealed class YamiboResult<out T> {
     }
 }
 
-fun <T, R> YamiboResult<T>.mapSuccess(transform: (T) -> R): YamiboResult<R> = when (this) {
+inline fun <T, R> YamiboResult<T>.mapSuccess(transform: (T) -> R): YamiboResult<R> = when (this) {
     is YamiboResult.Success -> YamiboResult.Success(transform(value))
+    is YamiboResult.Failure -> this
+    is YamiboResult.WafChallenge -> this
+    is YamiboResult.NotLoggedIn -> this
+    is YamiboResult.NoPermission -> this
+    is YamiboResult.Maintenance -> this
+}
+
+inline fun <T, R> YamiboResult<T>.flatMapSuccess(
+    transform: (T) -> YamiboResult<R>,
+): YamiboResult<R> = when (this) {
+    is YamiboResult.Success -> transform(value)
     is YamiboResult.Failure -> this
     is YamiboResult.WafChallenge -> this
     is YamiboResult.NotLoggedIn -> this

@@ -1,3 +1,8 @@
+# v1.1.29
+
+- Add `YamiboResult.flatMapSuccess` to chain operations that return another `YamiboResult` without nesting results. Non-success states pass through unchanged without invoking the transform.
+- Make `mapSuccess` and `flatMapSuccess` inline, allowing suspend calls from suspending callers and non-local returns inside their transforms.
+
 # v1.1.28
 
 - Add an app-owned browser overload for `YamiboWafChallengeHost`, allowing JVM applications to supply their own verification UI without exposing the internal coordinator or introducing a browser dependency into the API.

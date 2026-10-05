@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = "1.1.28"
+version = "1.1.29"
 
 kotlin {
     jvm()

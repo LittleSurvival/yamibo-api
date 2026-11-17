@@ -34,6 +34,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.ktor.client.core)
+            api(libs.kotlinx.serialization.json)
             implementation(libs.ksoup)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.coroutines.core)

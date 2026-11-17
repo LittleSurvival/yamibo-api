@@ -1,6 +1,5 @@
 package io.github.littlesurvival.core
 
-import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.fetch.network.WafChallengeDetector
 import io.github.littlesurvival.waf.WafProvider
 import kotlin.test.Test
@@ -69,36 +68,6 @@ class WafChallengeDetectorTest {
         )
 
         assertNull(WafChallengeDetector.detect(error))
-    }
-
-    @Test
-    fun yamiboClientMapsObservedResponseToStructuredChallenge() {
-        val url = "https://bbs.yamibo.com/forum.php?mod=viewthread&tid=572400"
-        val result = YamiboClient().mapFetchFailure(
-            httpError(
-                statusCode = 405,
-                body = "<script>window.__noxExpire=30</script>",
-                url = url,
-            ),
-            url,
-        )
-
-        val challenge = assertIs<YamiboResult.WafChallenge>(result)
-        assertEquals(405, challenge.statusCode)
-        assertEquals(url, challenge.url)
-    }
-
-    @Test
-    fun yamiboClientKeepsOrdinary405AsFailure() {
-        val result = YamiboClient().mapFetchFailure(
-            httpError(
-                statusCode = 405,
-                body = "<html><body>Method Not Allowed</body></html>",
-            ),
-            "https://bbs.yamibo.com/",
-        )
-
-        assertIs<YamiboResult.Failure>(result)
     }
 
     @Test

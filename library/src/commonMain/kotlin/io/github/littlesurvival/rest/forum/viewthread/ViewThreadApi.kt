@@ -1,0 +1,39 @@
+package io.github.littlesurvival.rest.forum.viewthread
+
+import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.value.PostId
+import io.github.littlesurvival.dto.value.ThreadId
+import io.github.littlesurvival.dto.value.UserId
+import io.github.littlesurvival.rest.RestTransport
+import io.github.littlesurvival.rest.model.ViewThreadResponse
+import io.github.littlesurvival.rest.route
+import io.ktor.http.Parameters
+
+/** GET forum.php?mod=viewthread. No HTML/mobile selectors are forwarded. */
+class ViewThreadApi internal constructor(private val transport: RestTransport) {
+    suspend fun get(query: ViewThreadQuery): YamiboResult<ViewThreadResponse> =
+        transport.get(route("forum", "mod" to "viewthread"), ViewThreadResponse.serializer(), query.parameters())
+}
+
+data class ViewThreadQuery(
+    val threadId: ThreadId,
+    val page: Int = 1,
+    val authorId: UserId? = null,
+    val postId: PostId? = null,
+    val reverse: Boolean = false,
+) {
+    init {
+        require(threadId.value > 0)
+        require(page > 0)
+        require(authorId == null || authorId.value > 0)
+        require(postId == null || postId.value > 0)
+    }
+
+    internal fun parameters() = Parameters.build {
+        append("tid", threadId.value.toString())
+        append("page", page.toString())
+        append("ordertype", if (reverse) "1" else "0")
+        authorId?.let { append("authorid", it.value.toString()) }
+        postId?.let { append("viewpid", it.value.toString()) }
+    }
+}

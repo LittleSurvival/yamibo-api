@@ -1,6 +1,7 @@
 package io.github.littlesurvival.core
 
 import io.github.littlesurvival.waf.WafRecoveryDisposition
+import kotlinx.serialization.json.JsonElement
 
 sealed class YamiboResult<out T> {
     abstract fun message(): String
@@ -10,6 +11,16 @@ sealed class YamiboResult<out T> {
     }
     data class Failure(val reason: String, val exception: Throwable? = null)
         : YamiboResult<Nothing>() {
+        override fun message(): String = reason
+    }
+
+    /** A structured rejection from the Discuz REST plugin, including unknown future error codes. */
+    data class ApiFailure(
+        val statusCode: Int,
+        val code: String,
+        val reason: String,
+        val details: JsonElement? = null,
+    ) : YamiboResult<Nothing>() {
         override fun message(): String = reason
     }
 
@@ -47,6 +58,7 @@ sealed class YamiboResult<out T> {
 fun <T, R> YamiboResult<T>.mapSuccess(transform: (T) -> R): YamiboResult<R> = when (this) {
     is YamiboResult.Success -> YamiboResult.Success(transform(value))
     is YamiboResult.Failure -> this
+    is YamiboResult.ApiFailure -> this
     is YamiboResult.WafChallenge -> this
     is YamiboResult.NotLoggedIn -> this
     is YamiboResult.NoPermission -> this

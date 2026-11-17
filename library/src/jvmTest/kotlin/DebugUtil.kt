@@ -26,6 +26,9 @@ internal fun <T> debugLog(label: String, result: YamiboResult<T>) {
                 println("   Exception: ${ex::class.simpleName} - ${ex.message}")
             }
         }
+        is YamiboResult.ApiFailure -> {
+            println("[API ${result.statusCode}] ${result.code}: ${result.reason}")
+        }
         is YamiboResult.WafChallenge -> {
             println("🛡️ [WafChallenge]")
             println("   Status   : ${result.statusCode}")

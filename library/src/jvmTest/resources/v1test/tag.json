@@ -1,0 +1,84 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "available_types": {
+      "article": false,
+      "blog": true,
+      "doing": false,
+      "thread": true
+    },
+    "content": {
+      "articles": [],
+      "blogs": [
+        {
+          "author_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+          "blogid": 1,
+          "class_name": "",
+          "classid": 0,
+          "content_visible": true,
+          "dateline": "2026-8-31 01:37",
+          "hot": 0,
+          "message": "REST API fixture blog body.",
+          "pic": "",
+          "reply_count": 0,
+          "subject": "[fixture] REST API blog",
+          "uid": 2,
+          "url": "http://127.0.0.1:8088/home.php?mod=space&uid=2&do=blog&id=1",
+          "username": "api_fixture",
+          "view_count": 23
+        }
+      ],
+      "doings": [],
+      "threads": [
+        {
+          "attachment": 1,
+          "author": "api_fixture",
+          "author_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "authorid": 2,
+          "closed": false,
+          "dateline": "2026-8-31",
+          "digest": 0,
+          "displayorder": 0,
+          "fid": 2,
+          "folder": "common",
+          "forum_name": "默认版块",
+          "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+          "highlight_css": "",
+          "is_new": false,
+          "lastpost": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
+          "lastpost_url": "http://127.0.0.1:8088/forum.php?mod=redirect&tid=3&goto=lastpost#lastpost",
+          "lastposter": "api_fixture",
+          "price": 0,
+          "readperm": 0,
+          "replies": 0,
+          "special": 0,
+          "subject": "[fixture] REST API ordinary thread",
+          "tid": 3,
+          "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3",
+          "views": 98
+        }
+      ]
+    },
+    "pagination": null,
+    "platform": {
+      "discuz_version": "X3.5",
+      "family": "X3.5"
+    },
+    "tag": {
+      "status": 0,
+      "tagid": 1,
+      "tagname": "yamiboapifixture",
+      "url": "http://127.0.0.1:8088/misc.php?mod=tag&id=1"
+    },
+    "view": "overview",
+    "viewer": {
+      "groupid": 7,
+      "is_admin": false,
+      "is_logged_in": false,
+      "uid": 0,
+      "username": ""
+    }
+  },
+  "success": true
+}

@@ -1,0 +1,116 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "pagination": {
+      "has_more": false,
+      "page": 1,
+      "page_size": 20,
+      "returned": 3,
+      "total": null,
+      "total_pages": null
+    },
+    "replies": [],
+    "threads": [
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "uid": 2,
+          "username": "api_fixture"
+        },
+        "dateline": {
+          "datetime": "2026-9-1",
+          "timestamp": 0
+        },
+        "fid": 2,
+        "forum_name": "默认版块",
+        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+        "is_poll": false,
+        "lastpost": {
+          "datetime": "<span title=\"2026-9-1 01:55\">1&nbsp;分钟前</span>",
+          "timestamp": 0
+        },
+        "lastposter": "api_moderator",
+        "replies": 1,
+        "special": 3,
+        "subject": "[fixture] REST API open reward thread",
+        "summary": "",
+        "tid": 8,
+        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=8",
+        "views": 1
+      },
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "uid": 2,
+          "username": "api_fixture"
+        },
+        "dateline": {
+          "datetime": "2026-8-31",
+          "timestamp": 0
+        },
+        "fid": 2,
+        "forum_name": "默认版块",
+        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+        "is_poll": false,
+        "lastpost": {
+          "datetime": "<span title=\"2026-9-1 00:04\">1&nbsp;小时前</span>",
+          "timestamp": 0
+        },
+        "lastposter": "api_fixture",
+        "replies": 1,
+        "special": 0,
+        "subject": "[acceptance] REST API post 1788190973",
+        "summary": "",
+        "tid": 7,
+        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=7",
+        "views": 6
+      },
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "uid": 2,
+          "username": "api_fixture"
+        },
+        "dateline": {
+          "datetime": "2026-8-31",
+          "timestamp": 0
+        },
+        "fid": 2,
+        "forum_name": "默认版块",
+        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+        "is_poll": false,
+        "lastpost": {
+          "datetime": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
+          "timestamp": 0
+        },
+        "lastposter": "api_fixture",
+        "replies": 0,
+        "special": 0,
+        "subject": "[fixture] REST API ordinary thread",
+        "summary": "",
+        "tid": 3,
+        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3",
+        "views": 98
+      }
+    ],
+    "type": "thread",
+    "user": {
+      "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+      "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+      "uid": 2,
+      "username": "api_fixture"
+    },
+    "view": "userthread",
+    "viewer": {
+      "groupid": 1,
+      "is_admin": true,
+      "is_logged_in": true,
+      "uid": 1,
+      "username": "admin"
+    }
+  },
+  "success": true
+}

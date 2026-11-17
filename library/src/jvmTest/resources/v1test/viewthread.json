@@ -1,0 +1,152 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "forum": {
+      "fid": 2,
+      "forum_name": "默认版块",
+      "is_group": false,
+      "is_moderator": false,
+      "name": "默认版块"
+    },
+    "pagination": {
+      "authorid": 0,
+      "is_single_post": false,
+      "order_type": 0,
+      "page": 1,
+      "page_size": 10,
+      "total_pages": 1,
+      "total_posts": 1,
+      "viewpid": 0
+    },
+    "permissions": {
+      "can_reply_thread": false
+    },
+    "platform": {
+      "discuz_version": "X3.5",
+      "family": "X3.5"
+    },
+    "posts": [
+      {
+        "against": 0,
+        "anonymous": false,
+        "attachment_ids": [],
+        "attachments": [],
+        "author": "api_fixture",
+        "authorid": 2,
+        "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+        "can_comment": false,
+        "can_rate": false,
+        "can_reply": false,
+        "comment_count": 1,
+        "comment_summary": [],
+        "comments": [
+          {
+            "author": "admin",
+            "authorid": 1,
+            "avatar": "http://web/uc_server/avatar.php?uid=1&size=small",
+            "comment": "REST API fixture comment.",
+            "dateline": "<span title=\"2026-9-1 00:02\">1&nbsp;小时前</span>",
+            "id": 1,
+            "pid": 3,
+            "tid": 3,
+            "timestamp": 1788192125
+          }
+        ],
+        "content_state": "visible",
+        "content_visible": true,
+        "dateline": "<span title=\"2026-8-31 01:37:25\">昨天&nbsp;01:37</span>",
+        "debate": {
+          "stand": 0,
+          "voters": 0
+        },
+        "deleted": false,
+        "first": true,
+        "image_ids": [],
+        "invisible": 0,
+        "is_hot": false,
+        "is_stick": false,
+        "message": "REST API fixture body with searchable keyword yamiboapifixture. ",
+        "number": 1,
+        "pid": 3,
+        "position": 1,
+        "rate": 1,
+        "rate_summary": [
+          {
+            "extcredits": 1,
+            "score": 1,
+            "score_text": "+1",
+            "title": "威望",
+            "unit": ""
+          }
+        ],
+        "rate_times": 1,
+        "rate_user_count": 1,
+        "rate_user_count_exact": true,
+        "ratelog": [
+          {
+            "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+            "reason": "REST API fixture rating",
+            "scores": [
+              {
+                "extcredits": 1,
+                "score": 1,
+                "score_text": "+1",
+                "title": "威望",
+                "unit": ""
+              }
+            ],
+            "uid": 2,
+            "username": "api_fixture"
+          }
+        ],
+        "ratelog_endpoint": "",
+        "ratelog_more": false,
+        "subject": "[fixture] REST API ordinary thread",
+        "support": 0,
+        "tags": [],
+        "tid": 3,
+        "timestamp": 1788111445
+      }
+    ],
+    "special": null,
+    "thread": {
+      "all_replies": 0,
+      "anonymous": false,
+      "author": "api_fixture",
+      "authorid": 2,
+      "closed": 0,
+      "comments": 0,
+      "dateline": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
+      "digest": 0,
+      "displayorder": 0,
+      "fid": 2,
+      "is_paid": false,
+      "is_stick": false,
+      "lastpost": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
+      "lastpost_timestamp": 1788111445,
+      "payment_required": false,
+      "price": 0,
+      "readperm": 0,
+      "replies": 0,
+      "sortid": 0,
+      "special": 0,
+      "subject": "[fixture] REST API ordinary thread",
+      "tags": [],
+      "threadsort_name": "",
+      "threadtype_name": "",
+      "tid": 3,
+      "timestamp": 1788111445,
+      "typeid": 0,
+      "views": 96
+    },
+    "threadsort": null,
+    "viewer": {
+      "groupid": 7,
+      "is_logged_in": false,
+      "is_moderator": false,
+      "uid": 0,
+      "username": ""
+    }
+  },
+  "success": true
+}

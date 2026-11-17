@@ -1,0 +1,64 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "forum": {
+      "fid": 2,
+      "name": "默认版块",
+      "url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2"
+    },
+    "pagination": null,
+    "pid": 3,
+    "platform": {
+      "discuz_version": "X3.5",
+      "family": "X3.5"
+    },
+    "post": {
+      "pid": 3,
+      "tid": 3
+    },
+    "ratelog": [
+      {
+        "dateline": "<span title=\"2026-9-1 01:47\">8&nbsp;分钟前</span>",
+        "extcredits": 1,
+        "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+        "reason": "REST API fixture rating",
+        "score": 1,
+        "score_text": "+1",
+        "title": "威望",
+        "uid": 2,
+        "unit": "",
+        "username": "api_fixture"
+      }
+    ],
+    "source": {
+      "action": "viewratings",
+      "module": "misc",
+      "native_unpaged": true
+    },
+    "thread": {
+      "fid": 2,
+      "subject": "[fixture] REST API ordinary thread",
+      "tid": 3,
+      "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3"
+    },
+    "tid": 3,
+    "total_rows": 1,
+    "totals": [
+      {
+        "extcredits": 1,
+        "score": 1,
+        "score_text": "+1",
+        "title": "威望",
+        "unit": ""
+      }
+    ],
+    "viewer": {
+      "groupid": 1,
+      "is_logged_in": true,
+      "is_moderator": true,
+      "uid": 1,
+      "username": "admin"
+    }
+  },
+  "success": true
+}

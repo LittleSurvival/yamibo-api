@@ -2,7 +2,11 @@ package io.github.littlesurvival.v1test
 
 import io.github.littlesurvival.dto.value.AttachmentId
 import io.github.littlesurvival.dto.value.PollOptionId
+import io.github.littlesurvival.rest.forum.misc.RatingLogResponse
+import io.github.littlesurvival.rest.misc.tag.TagResponse
 import io.github.littlesurvival.rest.model.BlogListResponse
+import io.github.littlesurvival.rest.model.ForumIndexResponse
+import io.github.littlesurvival.rest.model.ProfileResponse
 import io.github.littlesurvival.rest.model.SpaceThreadResponse
 import io.github.littlesurvival.rest.model.ViewThreadResponse
 import kotlinx.serialization.json.*
@@ -62,6 +66,96 @@ class V1ResponseModelTest {
         val blogs = json.decodeFromJsonElement<BlogListResponse>(JsonObject(data("blog-list") + ("user" to JsonNull)))
         assertNull(blogs.user)
     }
+
+    @Test
+    fun capturedForumDatesDecodeAsPlainTextAlongsideNumericTimestampsAndHtml() {
+        val data = data("viewthread")
+        val response = json.decodeFromJsonElement<ViewThreadResponse>(data)
+        val thread = response.thread
+        val post = response.posts.single()
+        val comment = post.comments.single()
+        val attachment = post.attachments.single()
+        for (date in listOf(thread.dateline, thread.lastpost, post.dateline, comment.dateline, attachment.dateline)) {
+            assertTrue(absoluteDateTime.matches(date), "Expected a plain date and time, got $date")
+        }
+        assertTrue(thread.timestamp > 0)
+        assertEquals(thread.timestamp, post.timestamp)
+        assertTrue(thread.lastpostTimestamp > 0)
+        assertTrue(comment.timestamp > 0)
+        assertTrue(attachment.timestamp > 0)
+        assertFalse(data.getValue("thread").jsonObject.getValue("timestamp").jsonPrimitive.isString)
+        assertContains(post.message, "<img")
+
+        val index = json.decodeFromJsonElement<ForumIndexResponse>(data("forum-index"))
+        val lastPost = index.categories.flatMap { it.forums }.firstNotNullOf { it.lastPost }
+        assertTrue(absoluteDateTime.matches(lastPost.dateline))
+        val ratings = json.decodeFromJsonElement<RatingLogResponse>(data("ratings"))
+        assertTrue(absoluteDateTime.matches(ratings.ratelog.single().dateline))
+    }
+
+    @Test
+    fun calendarDatesAndDynamicProfileValuesDoNotAcquireTimezoneAssumptions() {
+        val space = json.decodeFromJsonElement<SpaceThreadResponse>(data("space-thread"))
+        val day = space.threads.first().dateline
+        assertTrue(Regex("""\d{4}-\d{2}-\d{2}""").matches(day.datetime))
+        assertEquals(0L, day.timestamp)
+        val tag = json.decodeFromJsonElement<TagResponse>(data("tag"))
+        assertTrue(absoluteDateTime.matches(tag.content.blogs.single().dateline))
+
+        val fields = json.parseToJsonElement("""[
+            {"id":"birthday","label":"生日","value_html":"--02-29","value_text":"--02-29"},
+            {"id":"bio","label":"自我介紹","value_html":"<b>百合</b>","value_text":"百合"}
+        ]""")
+        val profile = json.decodeFromJsonElement<ProfileResponse>(JsonObject(data("profile") + ("profile_fields" to fields)))
+        val (birthday, biography) = profile.profileFields
+        assertEquals("birthday", birthday.id)
+        assertEquals("--02-29", birthday.valueText)
+        assertEquals("<b>百合</b>", biography.valueHtml)
+    }
+
+    @Test
+    fun hotRecommendationsDecodeCalendarDaysAndOptionalEpochs() {
+        val data = data("forum-index")
+        val block = data.getValue("hot_recommendations").jsonObject
+        val unconfigured = assertNotNull(json.decodeFromJsonElement<ForumIndexResponse>(data).hotRecommendations)
+        assertNull(unconfigured.cache.updatedAt)
+        assertNull(unconfigured.cache.expiresAt)
+        assertTrue(unconfigured.items.isEmpty())
+        val olderResponse = json.decodeFromJsonElement<ForumIndexResponse>(JsonObject(data - "hot_recommendations"))
+        assertNull(olderResponse.hotRecommendations)
+
+        val cache = JsonObject(block.getValue("cache").jsonObject + mapOf(
+            "lifetime_seconds" to JsonPrimitive(60),
+            "updated_at" to JsonPrimitive(4294967295L),
+            "expires_at" to JsonPrimitive(4294967355L),
+        ))
+        val item = json.parseToJsonElement("""{
+            "tid":2,"title":"推薦主題","url":null,"dateline":4294967295,"dateline_text":"2106-02-07",
+            "author":"會員","author_id":5,"forum":{"fid":2,"name":"版塊","url":null},
+            "replies":1,"views":2,"heats":3,"recommends":4,"source":"fixed"
+        }""").jsonObject
+        val undatedItem = JsonObject(item + mapOf("tid" to JsonPrimitive(3), "dateline" to JsonNull, "dateline_text" to JsonPrimitive("")))
+        val configuredBlock = JsonObject(block + mapOf(
+            "status" to JsonPrimitive("ready"),
+            "available" to JsonPrimitive(true),
+            "visible" to JsonPrimitive(true),
+            "cache" to cache,
+            "item_count" to JsonPrimitive(2),
+            "items" to JsonArray(listOf(item, undatedItem)),
+        ))
+        val response = json.decodeFromJsonElement<ForumIndexResponse>(JsonObject(data + ("hot_recommendations" to configuredBlock)))
+        val recommendations = assertNotNull(response.hotRecommendations)
+        val (dated, undated) = recommendations.items
+        assertEquals(60L, recommendations.cache.lifetimeSeconds)
+        assertEquals(4294967295L, recommendations.cache.updatedAt)
+        assertEquals(4294967355L, recommendations.cache.expiresAt)
+        assertEquals(4294967295L, dated.dateline)
+        assertEquals("2106-02-07", dated.datelineText)
+        assertNull(undated.dateline)
+        assertEquals("", undated.datelineText)
+    }
+
+    private val absoluteDateTime = Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}""")
 
     private fun data(name: String): JsonObject = checkNotNull(javaClass.getResourceAsStream("/v1test/$name.json"))
         .bufferedReader().use { json.parseToJsonElement(it.readText()).jsonObject.getValue("data").jsonObject }

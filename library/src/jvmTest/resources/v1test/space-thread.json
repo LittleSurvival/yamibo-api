@@ -13,95 +13,95 @@
     "threads": [
       {
         "author": {
-          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
-          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
-          "uid": 2,
-          "username": "api_fixture"
+          "avatar_url": "http://web/uc_server/data/avatar/noavatar.svg",
+          "profile_url": "http://127.0.0.1:8092/home.php?mod=space&uid=1",
+          "uid": 1,
+          "username": "admin"
         },
         "dateline": {
-          "datetime": "2026-9-1",
+          "datetime": "2026-10-22",
           "timestamp": 0
         },
         "fid": 2,
         "forum_name": "默认版块",
-        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+        "forum_url": "http://127.0.0.1:8092/forum.php?mod=forumdisplay&fid=2",
         "is_poll": false,
         "lastpost": {
-          "datetime": "<span title=\"2026-9-1 01:55\">1&nbsp;分钟前</span>",
+          "datetime": "2026-10-22 18:12:00",
           "timestamp": 0
         },
-        "lastposter": "api_moderator",
-        "replies": 1,
-        "special": 3,
-        "subject": "[fixture] REST API open reward thread",
-        "summary": "",
-        "tid": 8,
-        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=8",
-        "views": 1
-      },
-      {
-        "author": {
-          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
-          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
-          "uid": 2,
-          "username": "api_fixture"
-        },
-        "dateline": {
-          "datetime": "2026-8-31",
-          "timestamp": 0
-        },
-        "fid": 2,
-        "forum_name": "默认版块",
-        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
-        "is_poll": false,
-        "lastpost": {
-          "datetime": "<span title=\"2026-9-1 00:04\">1&nbsp;小时前</span>",
-          "timestamp": 0
-        },
-        "lastposter": "api_fixture",
-        "replies": 1,
-        "special": 0,
-        "subject": "[acceptance] REST API post 1788190973",
-        "summary": "",
-        "tid": 7,
-        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=7",
-        "views": 6
-      },
-      {
-        "author": {
-          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
-          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
-          "uid": 2,
-          "username": "api_fixture"
-        },
-        "dateline": {
-          "datetime": "2026-8-31",
-          "timestamp": 0
-        },
-        "fid": 2,
-        "forum_name": "默认版块",
-        "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
-        "is_poll": false,
-        "lastpost": {
-          "datetime": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
-          "timestamp": 0
-        },
-        "lastposter": "api_fixture",
+        "lastposter": "admin",
         "replies": 0,
         "special": 0,
-        "subject": "[fixture] REST API ordinary thread",
+        "subject": "[fixture] REST API readaccess 30 thread",
         "summary": "",
-        "tid": 3,
-        "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3",
-        "views": 98
+        "tid": 1,
+        "url": "http://127.0.0.1:8092/forum.php?mod=viewthread&tid=1",
+        "views": 34
+      },
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/data/avatar/noavatar.svg",
+          "profile_url": "http://127.0.0.1:8092/home.php?mod=space&uid=1",
+          "uid": 1,
+          "username": "admin"
+        },
+        "dateline": {
+          "datetime": "2026-10-22",
+          "timestamp": 0
+        },
+        "fid": 3,
+        "forum_name": "[fixture] REST API readaccess 30 forum",
+        "forum_url": "http://127.0.0.1:8092/forum.php?mod=forumdisplay&fid=3",
+        "is_poll": false,
+        "lastpost": {
+          "datetime": "2026-10-22 18:12:00",
+          "timestamp": 0
+        },
+        "lastposter": "admin",
+        "replies": 0,
+        "special": 0,
+        "subject": "[fixture] REST API protected forum thread",
+        "summary": "",
+        "tid": 2,
+        "url": "http://127.0.0.1:8092/forum.php?mod=viewthread&tid=2",
+        "views": 32
+      },
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/data/avatar/noavatar.svg",
+          "profile_url": "http://127.0.0.1:8092/home.php?mod=space&uid=1",
+          "uid": 1,
+          "username": "admin"
+        },
+        "dateline": {
+          "datetime": "2026-10-22",
+          "timestamp": 0
+        },
+        "fid": 2,
+        "forum_name": "默认版块",
+        "forum_url": "http://127.0.0.1:8092/forum.php?mod=forumdisplay&fid=2",
+        "is_poll": true,
+        "lastpost": {
+          "datetime": "2026-10-22 18:12:00",
+          "timestamp": 0
+        },
+        "lastposter": "admin",
+        "replies": 0,
+        "special": 1,
+        "subject": "[fixture] REST API overt poll",
+        "summary": "",
+        "tid": 5,
+        "url": "http://127.0.0.1:8092/forum.php?mod=viewthread&tid=5",
+        "views": 0
       }
     ],
     "type": "thread",
     "user": {
-      "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
-      "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
-      "uid": 2,
-      "username": "api_fixture"
+      "avatar_url": "http://web/uc_server/data/avatar/noavatar.svg",
+      "profile_url": "http://127.0.0.1:8092/home.php?mod=space&uid=1",
+      "uid": 1,
+      "username": "admin"
     },
     "view": "userthread",
     "viewer": {

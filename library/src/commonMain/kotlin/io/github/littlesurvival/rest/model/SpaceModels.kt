@@ -127,6 +127,15 @@ data class ProfileResponse(
     val stats: ProfileStats,
     val activity: ProfileActivity,
     val permissions: ProfilePermissions,
+    @SerialName("profile_fields") val profileFields: List<ProfileField> = emptyList(),
+)
+
+@Serializable
+data class ProfileField(
+    val id: String,
+    val label: String,
+    @SerialName("value_html") val valueHtml: String,
+    @SerialName("value_text") val valueText: String,
 )
 
 @Serializable

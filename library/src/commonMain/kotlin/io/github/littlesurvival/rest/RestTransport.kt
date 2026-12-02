@@ -7,12 +7,14 @@ import io.github.littlesurvival.fetch.network.WafChallengeDetector
 import io.github.littlesurvival.waf.WafRecoveryDisposition
 import io.ktor.client.request.accept
 import io.ktor.client.request.forms.FormDataContent
+import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
@@ -57,14 +59,20 @@ internal class RestTransport(
         execute(HttpMethod.Get, route, serializer, query, null)
 
     suspend fun <T> post(route: RestRoute, serializer: KSerializer<T>, query: Parameters, body: Parameters): YamiboResult<T> =
-        execute(HttpMethod.Post, route, serializer, query, body)
+        execute(HttpMethod.Post, route, serializer, query, FormDataContent(body))
+
+    suspend fun <T> postMultipart(
+        route: RestRoute,
+        serializer: KSerializer<T>,
+        body: MultiPartFormDataContent,
+    ): YamiboResult<T> = execute(HttpMethod.Post, route, serializer, Parameters.Empty, body)
 
     private suspend fun <T> execute(
         method: HttpMethod,
         route: RestRoute,
         serializer: KSerializer<T>,
         query: Parameters,
-        body: Parameters?,
+        body: OutgoingContent?,
     ): YamiboResult<T> {
         val url = URLBuilder(base).apply {
             encodedPath += route.script + ".php"
@@ -80,7 +88,7 @@ internal class RestTransport(
                 noRedirect = true,
             ) {
                 accept(ContentType.Application.Json)
-                body?.let { setBody(FormDataContent(it)) }
+                body?.let { setBody(it) }
             }
             if (WafChallengeDetector.detect(response.toHttpError(url)) != null) {
                 return YamiboResult.WafChallenge(

@@ -9,6 +9,7 @@ import io.github.littlesurvival.fetch.FetchFactory
 import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayQuery
 import io.github.littlesurvival.rest.forum.misc.*
 import io.github.littlesurvival.rest.forum.post.*
+import io.github.littlesurvival.rest.forum.post.newthread.*
 import io.github.littlesurvival.rest.forum.post.reply.*
 import io.github.littlesurvival.rest.forum.redirect.findpost.FindPostQuery
 import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
@@ -84,12 +85,47 @@ class RestApiContractTest {
     }
 
     @Test
+    fun newThreadComposeExposesForumRulesAndUnusedAttachments(): Unit = runBlocking {
+        fixture { request ->
+            assertEquals(HttpMethod.Get, request.method)
+            assertEquals("/bbs/source/plugin/yami_restful_api/v1/forum.php", request.url.encodedPath)
+            assertEquals("post", request.url.parameters["mod"])
+            assertEquals("newthread", request.url.parameters["action"])
+            assertEquals("2", request.url.parameters["fid"])
+            assertEquals("1", request.url.parameters["special"])
+            respond(saved("newthread-compose"), headers = jsonHeaders)
+        }.use { api ->
+            val result = assertIs<YamiboResult.Success<NewThreadComposeResponse>>(api.forum.post.newthread.get(ForumId(2), poll = true))
+            val compose = result.value
+            assertTrue(compose.modes.poll.allowed)
+            assertEquals(2, compose.poll.minOptions)
+            assertEquals(FormHash("compose-token"), compose.formHash)
+            assertFalse(compose.attachments.uploadSupported)
+            assertEquals(AttachmentId(45), compose.attachments.unused.single().aid)
+            assertTrue(compose.threadTypeRequired)
+            assertEquals(ForumFilterTypeId(3), compose.threadTypes.single().typeId)
+        }
+    }
+
+    @Test
     fun writesEncodeNativeFormsWithoutLeakingBodyFieldsIntoQuery(): Unit = runBlocking {
         data class Case(val selectors: Map<String, String>, val form: Map<String, List<String>>, val call: suspend (Fixture) -> YamiboResult<*>)
         val message = "繁體 & + = test\n第二行"
         val hash = FormHash("synthetic-token")
         fun fields(vararg fields: Pair<String, String>) = mapOf("formhash" to listOf(hash.value)) + fields.associate { it.first to listOf(it.second) }
         val cases = listOf(
+            Case(mapOf("mod" to "post", "action" to "newthread", "fid" to "1", "special" to "0"),
+                fields("subject" to "測試 & 題目", "message" to "$message [attach]45[/attach]", "usesig" to "0", "typeid" to "3")) {
+                it.forum.post.newthread.post(ForumId(1), NewThreadRequest(hash, "測試 & 題目", "$message [attach]45[/attach]", typeId = ForumFilterTypeId(3)))
+            },
+            Case(mapOf("mod" to "post", "action" to "newthread", "fid" to "1", "special" to "1"),
+                fields("subject" to "文字投票", "message" to "", "usesig" to "1", "readperm" to "10", "maxchoices" to "2",
+                    "expiration" to "7", "visibilitypoll" to "1", "overt" to "0", "seccodehash" to "check", "seccodeverify" to "答案")
+                    + ("polloption[]" to listOf("甲+乙", "丙&丁"))) {
+                it.forum.post.newthread.post(ForumId(1), NewThreadRequest(hash, "文字投票", "", readPermission = 10, useSignature = true,
+                    verification = PostVerification(captcha = CaptchaAnswer("check", "答案")),
+                    poll = TextPoll(listOf("甲+乙", "丙&丁"), maxChoices = 2, expirationDays = 7, resultsAfterVoting = true)))
+            },
             Case(mapOf("action" to "reply", "fid" to "1", "tid" to "2", "repquote" to "3"),
                 fields("message" to message, "usesig" to "1", "seccodehash" to "captcha-hash", "seccodeverify" to "answer", "secqaahash" to "question-hash", "secanswer" to "答案")) {
                 it.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2), PostId(3)), ReplyRequest(hash, message, true,

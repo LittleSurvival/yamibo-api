@@ -19,7 +19,7 @@
       "viewpid": 0
     },
     "permissions": {
-      "can_reply_thread": false
+      "can_reply_thread": true
     },
     "platform": {
       "discuz_version": "X3.5",
@@ -30,12 +30,38 @@
         "against": 0,
         "anonymous": false,
         "attachment_ids": [],
-        "attachments": [],
+        "attachments": [
+          {
+            "aid": 1,
+            "api_download_url": "http://127.0.0.1:8092/source/plugin/yami_restful_api/v1/forum.php?mod=attachment&aid=1",
+            "api_source_url": "http://127.0.0.1:8092/source/plugin/yami_restful_api/v1/forum.php?mod=attachment&aid=1&nothumb=1&noupdate=1",
+            "api_thumbnail_url": "http://127.0.0.1:8092/source/plugin/yami_restful_api/v1/forum.php?mod=image&aid=1&size=8x140",
+            "can_download": true,
+            "dateline": "2026-11-18 20:14:28",
+            "description": "REST API fixture image attachment",
+            "download_url": "http://127.0.0.1:8092/forum.php?mod=attachment&aid=MXwxMzZhMTM5MnwxNzk2MjEzNjcyfDJ8Mw%3D%3D",
+            "downloads": 3,
+            "ext": "png",
+            "filename": "yami_restful_api_fixture.png",
+            "filesize": 98,
+            "filesize_text": "98 Bytes",
+            "is_image": true,
+            "payed": true,
+            "price": 0,
+            "readperm": 0,
+            "remote": false,
+            "source_url": "http://127.0.0.1:8092/data/attachment/forum/yami_restful_api_fixture/tiny.png",
+            "thumbnail_url": "http://127.0.0.1:8092/data/attachment/forum/yami_restful_api_fixture/tiny.png.thumb.jpg",
+            "timestamp": 1795004068,
+            "uid": 2,
+            "width": 8
+          }
+        ],
         "author": "api_fixture",
         "authorid": 2,
-        "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+        "avatar": "http://web/uc_server/data/avatar/noavatar.svg",
         "can_comment": false,
-        "can_rate": false,
+        "can_rate": true,
         "can_reply": false,
         "comment_count": 1,
         "comment_summary": [],
@@ -43,18 +69,18 @@
           {
             "author": "admin",
             "authorid": 1,
-            "avatar": "http://web/uc_server/avatar.php?uid=1&size=small",
+            "avatar": "http://web/uc_server/data/avatar/noavatar.svg",
             "comment": "REST API fixture comment.",
-            "dateline": "<span title=\"2026-9-1 00:02\">1&nbsp;小时前</span>",
+            "dateline": "2026-10-22 18:12:55",
             "id": 1,
             "pid": 3,
             "tid": 3,
-            "timestamp": 1788192125
+            "timestamp": 1792663975
           }
         ],
         "content_state": "visible",
         "content_visible": true,
-        "dateline": "<span title=\"2026-8-31 01:37:25\">昨天&nbsp;01:37</span>",
+        "dateline": "2026-10-22 18:12:55",
         "debate": {
           "stand": 0,
           "voters": 0
@@ -65,7 +91,7 @@
         "invisible": 0,
         "is_hot": false,
         "is_stick": false,
-        "message": "REST API fixture body with searchable keyword yamiboapifixture. ",
+        "message": "REST API fixture body with searchable keyword yamiboapifixture. \r\n<ignore_js_op>\r\n\r\n<img id=\"aimg_1\" aid=\"1\" src=\"http://127.0.0.1:8092/static/image/common/none.gif\" zoomfile=\"data/attachment/forum/yami_restful_api_fixture/tiny.png\" file=\"data/attachment/forum/yami_restful_api_fixture/tiny.png\" class=\"zoom\" onclick=\"zoom(this, this.src, 0, 0, 0)\" width=\"8\" inpost=\"1\" onmouseover=\"showMenu({'ctrlid':this.id,'pos':'12'})\" />\r\n\r\n<div class=\"tip tip_4 aimg_tip\" id=\"aimg_1_menu\" style=\"position: absolute; display: none\" disautofocus=\"true\">\r\n<div class=\"xs0\">\r\n<p><strong>yami_restful_api_fixture.png</strong> <em class=\"xg1\">(98 Bytes, 下载次数: 3)</em></p>\r\n<p>\r\n<a href=\"http://127.0.0.1:8092/forum.php?mod=attachment&amp;aid=MXwxMzZhMTM5MnwxNzk2MjEzNjcyfDJ8Mw%3D%3D&amp;nothumb=yes\" target=\"_blank\">下载附件</a>\r\n\r\n&nbsp;<a href=\"javascript:;\" onclick=\"showWindow(this.id, this.getAttribute('url'), 'get', 0);\" id=\"savephoto_1\" url=\"home.php?mod=spacecp&amp;ac=album&amp;op=saveforumphoto&amp;aid=1&amp;handlekey=savephoto_1\">保存到相册</a>\r\n\r\n</p>\r\n<p>REST API fixture image attachment</p>\r\n<p class=\"xg1 y\">2026-11-18 20:14 上传</p>\r\n\r\n</div>\r\n<div class=\"tip_horn\"></div>\r\n</div>\r\n\r\n</ignore_js_op>\r\n",
         "number": 1,
         "pid": 3,
         "position": 1,
@@ -84,7 +110,7 @@
         "rate_user_count_exact": true,
         "ratelog": [
           {
-            "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+            "avatar": "http://web/uc_server/data/avatar/noavatar.svg",
             "reason": "REST API fixture rating",
             "scores": [
               {
@@ -95,8 +121,8 @@
                 "unit": ""
               }
             ],
-            "uid": 2,
-            "username": "api_fixture"
+            "uid": 3,
+            "username": "api_moderator"
           }
         ],
         "ratelog_endpoint": "",
@@ -105,7 +131,7 @@
         "support": 0,
         "tags": [],
         "tid": 3,
-        "timestamp": 1788111445
+        "timestamp": 1792663975
       }
     ],
     "special": null,
@@ -116,14 +142,14 @@
       "authorid": 2,
       "closed": 0,
       "comments": 0,
-      "dateline": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
+      "dateline": "2026-10-22 18:12:55",
       "digest": 0,
       "displayorder": 0,
       "fid": 2,
       "is_paid": false,
       "is_stick": false,
-      "lastpost": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
-      "lastpost_timestamp": 1788111445,
+      "lastpost": "2026-10-22 18:12:55",
+      "lastpost_timestamp": 1792663975,
       "payment_required": false,
       "price": 0,
       "readperm": 0,
@@ -135,17 +161,17 @@
       "threadsort_name": "",
       "threadtype_name": "",
       "tid": 3,
-      "timestamp": 1788111445,
+      "timestamp": 1792663975,
       "typeid": 0,
-      "views": 96
+      "views": 33
     },
     "threadsort": null,
     "viewer": {
-      "groupid": 7,
-      "is_logged_in": false,
+      "groupid": 12,
+      "is_logged_in": true,
       "is_moderator": false,
-      "uid": 0,
-      "username": ""
+      "uid": 2,
+      "username": "api_fixture"
     }
   },
   "success": true

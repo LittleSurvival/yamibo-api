@@ -11,22 +11,22 @@
       "articles": [],
       "blogs": [
         {
-          "author_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
-          "avatar": "http://web/uc_server/avatar.php?uid=2&size=small",
+          "author_url": "http://127.0.0.1:8092/home.php?mod=space&uid=2",
+          "avatar": "http://web/uc_server/data/avatar/noavatar.svg",
           "blogid": 1,
           "class_name": "",
           "classid": 0,
           "content_visible": true,
-          "dateline": "2026-8-31 01:37",
+          "dateline": "2026-10-22 18:12:55",
           "hot": 0,
-          "message": "REST API fixture blog body.",
+          "message": "M6 繁體中文  blog   quote",
           "pic": "",
           "reply_count": 0,
           "subject": "[fixture] REST API blog",
           "uid": 2,
-          "url": "http://127.0.0.1:8088/home.php?mod=space&uid=2&do=blog&id=1",
+          "url": "http://127.0.0.1:8092/home.php?mod=space&uid=2&do=blog&id=1",
           "username": "api_fixture",
-          "view_count": 23
+          "view_count": 3
         }
       ],
       "doings": [],
@@ -34,20 +34,20 @@
         {
           "attachment": 1,
           "author": "api_fixture",
-          "author_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "author_url": "http://127.0.0.1:8092/home.php?mod=space&uid=2",
           "authorid": 2,
           "closed": false,
-          "dateline": "2026-8-31",
+          "dateline": "2026-10-22 18:12:55",
           "digest": 0,
           "displayorder": 0,
           "fid": 2,
           "folder": "common",
           "forum_name": "默认版块",
-          "forum_url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2",
+          "forum_url": "http://127.0.0.1:8092/forum.php?mod=forumdisplay&fid=2",
           "highlight_css": "",
           "is_new": false,
-          "lastpost": "<span title=\"2026-8-31 01:37\">昨天&nbsp;01:37</span>",
-          "lastpost_url": "http://127.0.0.1:8088/forum.php?mod=redirect&tid=3&goto=lastpost#lastpost",
+          "lastpost": "2026-10-22 18:12:55",
+          "lastpost_url": "http://127.0.0.1:8092/forum.php?mod=redirect&tid=3&goto=lastpost#lastpost",
           "lastposter": "api_fixture",
           "price": 0,
           "readperm": 0,
@@ -55,8 +55,8 @@
           "special": 0,
           "subject": "[fixture] REST API ordinary thread",
           "tid": 3,
-          "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3",
-          "views": 98
+          "url": "http://127.0.0.1:8092/forum.php?mod=viewthread&tid=3",
+          "views": 34
         }
       ]
     },
@@ -69,15 +69,15 @@
       "status": 0,
       "tagid": 1,
       "tagname": "yamiboapifixture",
-      "url": "http://127.0.0.1:8088/misc.php?mod=tag&id=1"
+      "url": "http://127.0.0.1:8092/misc.php?mod=tag&id=1"
     },
     "view": "overview",
     "viewer": {
-      "groupid": 7,
+      "groupid": 12,
       "is_admin": false,
-      "is_logged_in": false,
-      "uid": 0,
-      "username": ""
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "api_fixture"
     }
   },
   "success": true

@@ -3,16 +3,16 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-blue.svg)](https://kotlinlang.org/docs/multiplatform.html)
 [![Version](https://img.shields.io/badge/version-1.1.25-green.svg)]()
 
-[English](#english-version) | [中文](#traditional-chinese-version)
+[English](#english-version) | [中文](#traditional-chinese-version) | [REST App Integration Guide · App 整合指南](docs/rest-app-guide.md)
 ---
 <h2 id="english-version"> </h2>
-A purely functional, highly asynchronous Kotlin Multiplatform (KMP) client library for the Yamibo forum. `yamibo-api` handles network requests, session management, and HTML parsing, translating complex forum data into highly accessible, strongly-typed Kotlin Data Transfer Objects (DTOs) for Android, iOS, and JVM.
+A purely functional, highly asynchronous Kotlin Multiplatform (KMP) client library for the Yamibo forum. `yamibo-api` handles network requests, Cookie sessions, and REST JSON decoding, exposing forum data as strongly typed Kotlin data transfer objects (DTOs) for Android, iOS, and JVM.
 
 ### ✨ Features
 * **Kotlin Multiplatform (KMP):** Supports Android, iOS, and JVM out of the box using Ktor.
-* **Coroutines First:** All network and parsing operations are suspended, thread-safe, and asynchronous.
-* **Strongly Typed DTOs:** No need to parse HTML manually. Get structured `ProfilePage`, `ThreadPage`, and `ForumPage` data immediately.
-* **Safe Error Handling:** Provides a `YamiboResult` sealed class wrapping `Success`, `Failure`, `Maintenance`, and `NotLoggedIn` states.
+* **Coroutines First:** Network calls use suspending functions.
+* **Strongly Typed DTOs:** Get structured `ProfileResponse`, `ViewThreadResponse`, and `ForumDisplayResponse` data. Post bodies remain HTML strings.
+* **Safe Error Handling:** The sealed `YamiboResult` includes `ApiFailure` for structured REST errors.
 
 ### 🧰 Compatibility
 | Dependency | Supported Version |
@@ -45,110 +45,60 @@ Include the following in your `pom.xml`:
 
 ### 🚀 Quick Start
 
-#### 1. Initialization & Authentication
-The entry point of the library is the `YamiboClient`. Most Yamibo routes require authentication, so you must supply the user's cookie.
+Use one `YamiboClient` for the app. Public routes can be called as a guest. Set the Cookie header from your signed-in session for routes that require authentication.
 
-```kotlin notebook
+```kotlin
 import io.github.littlesurvival.YamiboClient
-
-// 1. Create a client instance
-val client = YamiboClient(
-    timeoutMillis = 30_000L // 30 seconds timeout
-)
-
-// 2. Set the user authentication cookie
-client.setCookie("your_user_cookie_here")
-```
-
-#### 2. Handling API Results
-All methods return a `YamiboResult<T>`, ensuring you handle all edge cases elegantly.
-
-```kotlin notebook
 import io.github.littlesurvival.core.YamiboResult
 
-suspend fun fetchYamiboHome() {
-    when (val result = client.fetchHomePage()) {
-        is YamiboResult.Success -> {
-            val homePage = result.value
-            println("Welcome! Found ${homePage.forums.size} forums.")
+suspend fun showForums(cookie: String? = null) {
+    val client = YamiboClient()
+    try {
+        cookie?.let { client.setCookie(it) }
+        when (val result = client.forum.index.get()) {
+            is YamiboResult.Success -> {
+                val forumCount = result.value.categories.sumOf { it.forums.size }
+                println("Found $forumCount forums.")
+            }
+            is YamiboResult.ApiFailure -> println("${result.statusCode} ${result.code}")
+            YamiboResult.NotLoggedIn -> println("Sign in to continue.")
+            YamiboResult.Maintenance -> println("The forum is under maintenance.")
+            is YamiboResult.NoPermission -> println(result.message())
+            is YamiboResult.WafChallenge -> println(result.message())
+            is YamiboResult.Failure -> println(result.message())
         }
-        is YamiboResult.NotLoggedIn -> {
-            println("Error: Cookie expired or invalid.")
-        }
-        is YamiboResult.Maintenance -> {
-            println("Yamibo is currently under maintenance.")
-        }
-        is YamiboResult.NoPermission -> {
-            println("Permission denied: ${result.message()}")
-        }
-        is YamiboResult.WafChallenge -> {
-            println("Connection verification failed; refresh to retry: ${result.message()}")
-        }
-        is YamiboResult.Failure -> {
-            println("Network or parsing failed: ${result.message()}")
-        }
+    } finally {
+        client.close()
     }
 }
 ```
 
-#### 3. Core API Examples
+Common reads use the same client and Cookie session.
 
-**Fetching a Forum Page:**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.ForumId
-
-suspend fun loadForum() {
-    // Fetch forum layout and threads on page 1
-    val forumResult = client.fetchForumById(ForumId(5), page = 1)
-}
-```
-
-**Fetching a Thread Context:**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.ThreadId
-
-suspend fun loadThread() {
-    // Fetch posts and details within a specific thread
-    val threadResult = client.fetchThreadById(ThreadId(12345), page = 1)
-}
-```
-
-**Fetching User Profile:**
-```kotlin notebook
-suspend fun loadProfile() {
-    // Requires a valid cookie to parse current user details
-    val profileResult = client.fetchProfileInfo()
-}
-```
-
-**Searching the Forum:**
-```kotlin notebook
+```kotlin
+import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.dto.value.FormHash
+import io.github.littlesurvival.dto.value.ForumId
+import io.github.littlesurvival.dto.value.ThreadId
+import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayQuery
+import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
+import io.github.littlesurvival.rest.search.forum.SearchRequest
 
-suspend fun doSearch() {
-    val searchResult = client.fetchSearch(
-        query = "Yuri",
-        forumId = null,     // Optional: Search within a specific forum
-        formHash = FormHash("your_form_hash") // Security token
-    )
-}
+suspend fun loadBoard(client: YamiboClient, id: ForumId) =
+    client.forum.forumdisplay.get(ForumDisplayQuery(id))
+
+suspend fun loadThread(client: YamiboClient, id: ThreadId) =
+    client.forum.viewthread.get(ViewThreadQuery(id))
+
+suspend fun loadOwnProfile(client: YamiboClient) = client.home.space.profile.get()
+
+suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String) =
+    client.search.forum.post(SearchRequest(formHash, query))
 ```
 
-**Interactions (Replying, Rating, Favorites):**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.PostId
+Search uses the formhash for the current session. Use `client.forum.misc.rate` for ratings and `client.home.spacecp.favorite` for favorites.
 
-suspend fun interact() {
-    // Add thread to favorites
-    client.fetchAddFavorite(ThreadId(12345), FormHash("your_form_hash"))
-    
-    // Reply to a thread/post
-    client.fetchReplyPost(ThreadId(12345), PostId(9876), "Great post!", FormHash("your_form_hash"))
-    
-    // Rate a specific post
-    client.fetchRatePost(ThreadId(12345), PostId(9876), score = 1, reason = "Thanks", FormHash("your_form_hash"))
-}
-```
+The App guide covers session state, formhash, posting, and reader endpoints. [REST App Integration Guide](docs/rest-app-guide.md)
 
 #### Silent Compose WAF recovery (Android/iOS)
 
@@ -185,13 +135,13 @@ Successful recovery only makes the current load take longer: the host polls the 
 
 <h2 id="traditional-chinese-version"> </h2>
 <br>
-這是一個專為 Yamibo 百合會論壇設計的 Kotlin Multiplatform (KMP) 客戶端函式庫。`yamibo-api` 處理了所有底層的網路請求、連線階段管理以及繁瑣的 HTML 結構解析，並將論壇資料轉換為強型別且易用的 Kotlin 資料傳輸物件 (DTO)，完美支援 Android、iOS 以及 JVM 平台。
+這是一個為 Yamibo 百合會論壇設計的 Kotlin Multiplatform (KMP) 客戶端函式庫。`yamibo-api` 處理網路請求、Cookie 工作階段及 REST JSON 解碼，為 Android、iOS 和 JVM 提供強型別的 Kotlin 資料傳輸物件 (DTO)。
 
 ### ✨ 核心特性
 * **跨平台支援 (KMP)：** 透過 Ktor 網路框架，開箱即支援 Android、iOS 以及 JVM 等不同受眾。
-* **協程優先 (Coroutines First)：** 所有網路與網頁解析操作皆為掛起函數 (suspend)，支援完全非同步且線程安全。
-* **強型別模型 (Strongly Typed DTOs)：** 徹底告別手動解析 HTML 的痛苦。隨插即用 `ProfilePage`、`ThreadPage` 與 `ForumPage` 等豐富的結構化資料表。
-* **安全的回報機制：** 提供 `YamiboResult` 封裝，妥善且優雅地處理 `Success` (成功)、`Failure` (失敗)、`Maintenance` (維護中) 以及 `NotLoggedIn` (未登入) 等各種極端狀態。
+* **協程優先 (Coroutines First)：** 網路呼叫採用暫停函式 (suspend)。
+* **強型別模型 (Strongly Typed DTOs)：** 提供 `ProfileResponse`、`ViewThreadResponse`、`ForumDisplayResponse` 等結構化資料。貼文正文以 HTML 字串提供。
+* **安全的回報機制：** 使用密封類別 `YamiboResult` 回傳結果，並以 `ApiFailure` 提供結構化 REST 錯誤。
 
 ### 🧰 系統兼容性
 | 依賴項目 | 支援版本 |
@@ -224,110 +174,60 @@ dependencies {
 
 ### 🚀 快速開始
 
-#### 1. 初始化與身份驗證
-操作本函式庫最核心的點位就是 `YamiboClient`。由於大多數的 Yamibo 網站路由都需要論壇使用者權限，你必須利用方法設定有效的使用者 Cookie。
+App 請共用同一個 `YamiboClient`。公開路由可以訪客身分呼叫。需要登入的路由使用登入後取得的 Cookie。
 
-```kotlin notebook
+```kotlin
 import io.github.littlesurvival.YamiboClient
-
-// 1. 建立 Client 實體物件
-val client = YamiboClient(
-    timeoutMillis = 30_000L // 設定超時時間為 30 秒鐘
-)
-
-// 2. 寫入使用者的認證 Cookie
-client.setCookie("請輸入你的_user_cookie")
-```
-
-#### 2. 處理 API 回傳結果
-所有牽涉到網路的 API 方法都會回傳 `YamiboResult<T>`，這項類別會幫助你應對各種網路和未知的解析情況。
-
-```kotlin notebook
 import io.github.littlesurvival.core.YamiboResult
 
-suspend fun fetchYamiboHome() {
-    when (val result = client.fetchHomePage()) {
-        is YamiboResult.Success -> {
-            val homePage = result.value
-            println("歡迎回來！目前論壇共有 ${homePage.forums.size} 個看板。")
+suspend fun showForums(cookie: String? = null) {
+    val client = YamiboClient()
+    try {
+        cookie?.let { client.setCookie(it) }
+        when (val result = client.forum.index.get()) {
+            is YamiboResult.Success -> {
+                val forumCount = result.value.categories.sumOf { it.forums.size }
+                println("目前共有 $forumCount 個版塊。")
+            }
+            is YamiboResult.ApiFailure -> println("${result.statusCode} ${result.code}")
+            YamiboResult.NotLoggedIn -> println("請登入後繼續。")
+            YamiboResult.Maintenance -> println("論壇維護中。")
+            is YamiboResult.NoPermission -> println(result.message())
+            is YamiboResult.WafChallenge -> println(result.message())
+            is YamiboResult.Failure -> println(result.message())
         }
-        is YamiboResult.NotLoggedIn -> {
-            println("錯誤：Cookie 已過期或是你尚未登入。")
-        }
-        is YamiboResult.Maintenance -> {
-            println("當前 Yamibo 正在進行系統維護中。")
-        }
-        is YamiboResult.NoPermission -> {
-            println("權限不足：${result.message()}")
-        }
-        is YamiboResult.WafChallenge -> {
-            println("連線驗證失敗，請 refresh 後重試：${result.message()}")
-        }
-        is YamiboResult.Failure -> {
-            println("網路連線錯誤或是資料解析異常：${result.message()}")
-        }
+    } finally {
+        client.close()
     }
 }
 ```
 
-#### 3. 各項 API 使用範例
+讀取版塊、主題與自己的個人資料時，沿用同一個 Client 與 Cookie 工作階段。
 
-**讀取特定看板 (Forum)：**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.ForumId
-
-suspend fun loadForum() {
-    // 取得版塊編號為 5 的第一頁主題與貼文列表
-    val forumResult = client.fetchForumById(ForumId(5), page = 1)
-}
-```
-
-**讀取討論串內容 (Thread)：**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.ThreadId
-
-suspend fun loadThread() {
-    // 取得特定討論串的內容與它的各樓層回覆列表
-    val threadResult = client.fetchThreadById(ThreadId(12345), page = 1)
-}
-```
-
-**取得當前使用者資訊 (Profile)：**
-```kotlin notebook
-suspend fun loadProfile() {
-    // 發出請求，解析並獲得當前登入使用者的個人資訊、頭像與相關統計數據
-    val profileResult = client.fetchProfileInfo()
-}
-```
-
-**全站或特定看板內搜尋 (Search)：**
-```kotlin notebook
+```kotlin
+import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.dto.value.FormHash
+import io.github.littlesurvival.dto.value.ForumId
+import io.github.littlesurvival.dto.value.ThreadId
+import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayQuery
+import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
+import io.github.littlesurvival.rest.search.forum.SearchRequest
 
-suspend fun doSearch() {
-    val searchResult = client.fetchSearch(
-        query = "百合",
-        forumId = null,     // 選填項目：可指定要搜尋的看板 ID
-        formHash = FormHash("請填入你的_form_hash") // 必要的安全驗證碼
-    )
-}
+suspend fun loadBoard(client: YamiboClient, id: ForumId) =
+    client.forum.forumdisplay.get(ForumDisplayQuery(id))
+
+suspend fun loadThread(client: YamiboClient, id: ThreadId) =
+    client.forum.viewthread.get(ViewThreadQuery(id))
+
+suspend fun loadOwnProfile(client: YamiboClient) = client.home.space.profile.get()
+
+suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String) =
+    client.search.forum.post(SearchRequest(formHash, query))
 ```
 
-**各類使用者網頁操作 (發出回覆、給予評分、收藏文章)：**
-```kotlin notebook
-import io.github.littlesurvival.dto.value.PostId
+搜尋需要當前工作階段的 formhash。評分使用 `client.forum.misc.rate`，收藏使用 `client.home.spacecp.favorite`。
 
-suspend fun interact() {
-    // 將文章加入至我的使用者收藏內
-    client.fetchAddFavorite(ThreadId(12345), FormHash("你的_form_hash"))
-    
-    // 對指定文章主題內進行樓層的發文回覆
-    client.fetchReplyPost(ThreadId(12345), PostId(9876), "感謝大大的熱情分享！", FormHash("你的_form_hash"))
-    
-    // 對其他使用者的指定樓層文章進行論壇評分
-    client.fetchRatePost(ThreadId(12345), PostId(9876), score = 1, reason = "感謝分享", FormHash("你的_form_hash"))
-}
-```
+指南說明工作階段、formhash、發文與閱讀器路由。[REST App 整合指南](docs/rest-app-guide.md)
 
 #### Silent Compose WAF 自動處理（Android/iOS）
 

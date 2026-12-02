@@ -6,6 +6,7 @@ import io.github.littlesurvival.rest.forum.misc.rate.RateApi
 import io.github.littlesurvival.rest.forum.misc.viewratings.ViewRatingsApi
 import io.github.littlesurvival.rest.forum.misc.viewvote.ViewVoteApi
 import io.github.littlesurvival.rest.forum.misc.votepoll.VotePollApi
+import io.github.littlesurvival.rest.forum.post.newthread.NewThreadApi
 import io.github.littlesurvival.rest.forum.post.reply.ReplyApi
 import io.github.littlesurvival.rest.forum.redirect.findpost.FindPostApi
 import io.github.littlesurvival.rest.forum.viewthread.ViewThreadApi
@@ -16,11 +17,13 @@ import io.github.littlesurvival.rest.home.space.notice.NoticeApi
 import io.github.littlesurvival.rest.home.space.pm.PrivateMessageApi
 import io.github.littlesurvival.rest.home.space.profile.ProfileApi
 import io.github.littlesurvival.rest.home.space.thread.SpaceThreadApi
+import io.github.littlesurvival.rest.home.spacecp.appsession.AppSessionApi
 import io.github.littlesurvival.rest.home.spacecp.blog.BlogMutationApi
 import io.github.littlesurvival.rest.home.spacecp.comment.BlogCommentApi
 import io.github.littlesurvival.rest.home.spacecp.favorite.FavoriteMutationApi
 import io.github.littlesurvival.rest.home.spacecp.friend.AddFriendApi
 import io.github.littlesurvival.rest.home.spacecp.pm.SendPrivateMessageApi
+import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumUploadApi
 import io.github.littlesurvival.rest.misc.tag.TagApi
 import io.github.littlesurvival.rest.search.forum.ForumSearchApi
 
@@ -54,6 +57,7 @@ class MiscApi internal constructor(transport: RestTransport) {
 }
 
 class ForumPostApi internal constructor(transport: RestTransport) {
+    val newthread = NewThreadApi(transport)
     val reply = ReplyApi(transport)
 }
 
@@ -73,6 +77,8 @@ class HomeSpaceApi internal constructor(transport: RestTransport) {
 }
 
 class HomeSpacecpApi internal constructor(transport: RestTransport) {
+    val appsession = AppSessionApi(transport)
+    val swfupload = AlbumUploadApi(transport)
     val blog = BlogMutationApi(transport)
     val favorite = FavoriteMutationApi(transport)
     val friend = AddFriendApi(transport)

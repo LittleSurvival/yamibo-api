@@ -4,7 +4,7 @@
     "forum": {
       "fid": 2,
       "name": "默认版块",
-      "url": "http://127.0.0.1:8088/forum.php?mod=forumdisplay&fid=2"
+      "url": "http://127.0.0.1:8092/forum.php?mod=forumdisplay&fid=2"
     },
     "pagination": null,
     "pid": 3,
@@ -18,16 +18,16 @@
     },
     "ratelog": [
       {
-        "dateline": "<span title=\"2026-9-1 01:47\">8&nbsp;分钟前</span>",
+        "dateline": "2026-12-02 20:10:00",
         "extcredits": 1,
-        "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+        "profile_url": "http://127.0.0.1:8092/home.php?mod=space&uid=3",
         "reason": "REST API fixture rating",
         "score": 1,
         "score_text": "+1",
         "title": "威望",
-        "uid": 2,
+        "uid": 3,
         "unit": "",
-        "username": "api_fixture"
+        "username": "api_moderator"
       }
     ],
     "source": {
@@ -39,7 +39,7 @@
       "fid": 2,
       "subject": "[fixture] REST API ordinary thread",
       "tid": 3,
-      "url": "http://127.0.0.1:8088/forum.php?mod=viewthread&tid=3"
+      "url": "http://127.0.0.1:8092/forum.php?mod=viewthread&tid=3"
     },
     "tid": 3,
     "total_rows": 1,

@@ -13,7 +13,7 @@ import io.github.littlesurvival.dto.value.UserId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Stable public projections of the plugin response; HTML content stays HTML. */
+/** Public response models preserve native HTML as strings. */
 @Serializable
 data class RestViewer(
     val uid: UserId,
@@ -32,6 +32,7 @@ data class RestUser(
     @SerialName("profile_url") val profileUrl: String = "",
 )
 
+/** Discuz-local display text paired with its original Unix timestamp when available. */
 @Serializable
 data class RestTime(val datetime: String, val timestamp: Long)
 
@@ -64,6 +65,10 @@ data class RestThread(
     val special: Int,
     @SerialName("payment_required") val paymentRequired: Boolean,
     val tags: List<RestTag>,
+    val dateline: String = "",
+    val timestamp: Long = 0,
+    val lastpost: String = "",
+    @SerialName("lastpost_timestamp") val lastpostTimestamp: Long = 0,
 )
 
 @Serializable
@@ -150,6 +155,7 @@ data class RestAttachment(
     @SerialName("api_download_url") val apiDownloadUrl: String,
     @SerialName("api_source_url") val apiSourceUrl: String,
     @SerialName("api_thumbnail_url") val apiThumbnailUrl: String,
+    val timestamp: Long = 0,
 )
 
 @Serializable

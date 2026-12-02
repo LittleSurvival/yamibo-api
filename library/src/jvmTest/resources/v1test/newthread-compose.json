@@ -1,0 +1,116 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "attachments": {
+      "allowed": true,
+      "extensions": [
+        "chm",
+        "pdf",
+        "zip",
+        "rar",
+        "tar",
+        "gz",
+        "bzip2",
+        "gif",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "files_allowed": true,
+      "images_allowed": true,
+      "max_count": 0,
+      "max_size": 1024000,
+      "unused": [
+        {
+          "aid": 45,
+          "filename": "example.pdf",
+          "ext": "pdf",
+          "is_image": false,
+          "filesize": 128
+        }
+      ],
+      "upload_supported": false
+    },
+    "captcha": {
+      "seccode": true,
+      "seccode_url": "https://forum.example/misc.php?mod=seccode&idhash=compose-captcha",
+      "seccodehash": "compose-captcha",
+      "seccodemodid": "forum::post",
+      "secqaa": false,
+      "secqaa_question": "",
+      "secqaahash": ""
+    },
+    "editor": {
+      "allowbbcode": true,
+      "allowhtml": false,
+      "allowimgcode": true,
+      "allowsmilies": true
+    },
+    "formhash": "compose-token",
+    "forum": {
+      "fid": 2,
+      "name": "默认版块",
+      "url": "https://forum.example/forum.php?mod=forumdisplay&fid=2"
+    },
+    "limits": {
+      "max_poll_options": 20,
+      "max_post": 10000,
+      "max_subject": 80,
+      "min_post": 10,
+      "min_subject": 1
+    },
+    "modes": {
+      "normal": {
+        "allowed": true,
+        "reason": null,
+        "special": 0
+      },
+      "poll": {
+        "allowed": true,
+        "reason": null,
+        "special": 1
+      }
+    },
+    "operation": "newthread",
+    "poll": {
+      "expiration_unit": "days",
+      "max_choices": 20,
+      "max_expiration": 29013,
+      "max_options": 20,
+      "min_options": 2,
+      "supports_images": false
+    },
+    "readperm": {
+      "allow_set": false,
+      "options": [
+        {
+          "groups": [
+            {
+              "groupid": 0,
+              "name": "不限"
+            }
+          ],
+          "readaccess": 0
+        }
+      ]
+    },
+    "special": 1,
+    "threadtype_required": true,
+    "threadtypes": [
+      {
+        "moderator_only": false,
+        "name": "讀後感",
+        "typeid": 3
+      }
+    ],
+    "view": "post_compose",
+    "viewer": {
+      "groupid": 12,
+      "is_admin": false,
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "api_fixture"
+    }
+  },
+  "success": true
+}

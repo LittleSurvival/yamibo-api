@@ -14,7 +14,54 @@ data class ForumIndexResponse(
     @SerialName("favorite_forums") val favoriteForums: List<ForumIndexItem>,
     val stats: ForumStats,
     @SerialName("mobile_swiper") val mobileSwiper: MobileSwiper,
+    @SerialName("hot_recommendations") val hotRecommendations: HotRecommendations? = null,
 )
+
+@Serializable
+data class HotRecommendations(
+    @SerialName("configured_bid") val configuredBid: Int,
+    val bid: Int,
+    @SerialName("resolved_by") val resolvedBy: String,
+    val status: String,
+    val available: Boolean,
+    val visible: Boolean,
+    @SerialName("block_name") val blockName: String,
+    @SerialName("block_class") val blockClass: String,
+    val script: String,
+    @SerialName("shownum") val showNum: Int,
+    val cache: HotRecommendationCache,
+    @SerialName("item_count") val itemCount: Int,
+    val items: List<HotRecommendationItem>,
+)
+
+@Serializable
+data class HotRecommendationCache(
+    @SerialName("lifetime_seconds") val lifetimeSeconds: Long,
+    @SerialName("updated_at") val updatedAt: Long?,
+    @SerialName("expires_at") val expiresAt: Long?,
+    @SerialName("is_stale") val isStale: Boolean,
+    @SerialName("was_refreshed") val wasRefreshed: Boolean,
+)
+
+@Serializable
+data class HotRecommendationItem(
+    val tid: ThreadId,
+    val title: String,
+    val url: String?,
+    val dateline: Long?,
+    @SerialName("dateline_text") val datelineText: String,
+    val author: String,
+    @SerialName("author_id") val authorId: UserId,
+    val forum: HotRecommendationForum,
+    val replies: Int,
+    val views: Int,
+    val heats: Int,
+    val recommends: Int,
+    val source: String,
+)
+
+@Serializable
+data class HotRecommendationForum(val fid: ForumId, val name: String, val url: String?)
 
 @Serializable
 data class MobileSwiper(val available: Boolean, val visible: Boolean, val status: String, val items: List<SwiperItem>)
@@ -41,7 +88,19 @@ data class ForumIndexItem(
     @SerialName("icon_url") val iconUrl: String,
     val url: String,
     @SerialName("can_view") val canView: Boolean,
+    @SerialName("last_post") val lastPost: ForumLastPost? = null,
 )
+
+@Serializable
+data class ForumLastPost(
+    val tid: ThreadId,
+    val subject: String,
+    val author: String,
+    val dateline: String,
+    val timestamp: Long? = null,
+    val url: String? = null,
+)
+
 @Serializable
 data class ForumStats(val threads: Int, val posts: Int, @SerialName("today_posts") val todayPosts: Int)
 
@@ -87,6 +146,7 @@ data class Subforum(
     @SerialName("today_posts") val todayPosts: Int,
     @SerialName("can_view") val canView: Boolean,
     val url: String,
+    val lastpost: ForumLastPost? = null,
 )
 @Serializable
 data class ForumAnnouncement(
@@ -98,6 +158,8 @@ data class ForumAnnouncement(
     val url: String,
     @SerialName("start_time") val startTime: String,
     @SerialName("displayed_on_this_page") val displayedOnThisPage: Boolean,
+    @SerialName("start_timestamp") val startTimestamp: Long = 0,
+    @SerialName("end_timestamp") val endTimestamp: Long = 0,
 )
 
 @Serializable
@@ -118,6 +180,7 @@ data class ForumThread(
     val url: String,
     @SerialName("is_sticky") val isSticky: Boolean,
     @SerialName("threadtype_name") val threadTypeName: String,
+    @SerialName("lastpost_timestamp") val lastpostTimestamp: Long = 0,
 )
 
 @Serializable

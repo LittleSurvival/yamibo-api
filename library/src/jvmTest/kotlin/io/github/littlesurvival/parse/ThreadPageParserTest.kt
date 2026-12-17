@@ -95,6 +95,26 @@ class ThreadPageParserTest {
     }
 
     @Test
+    fun keepsPinnedRepliesWhenMobilePageOmitsTheFloorNumber() = runBlocking {
+        fun post(id: Int, label: String) = """
+            <div class="plc" id="pid$id">
+                <ul class="authi"><li class="mtit"><span class="y">$label</span></li></ul>
+                <div class="message">post $id</div>
+            </div>
+        """
+        val pin = """<img src="template/img/settop.png" class="vm">"""
+        val html = post(1, "1#") + post(42, "$pin 来自 #") + post(27, "$pin 来自 16#") +
+            post(3, "来自 #") + post(4, "2#")
+        val result = ThreadPageParser().parse(html)
+        val posts = assertIs<ParseResult.Success<ThreadPage>>(result).value.posts
+
+        assertEquals(listOf(1, 42, 27, 4), posts.map { it.pid.value })
+        assertEquals(listOf(1, 0, 16, 2), posts.map { it.floor })
+        assertEquals(listOf(false, true, true, false), posts.map { it.isPinned })
+        assertTrue(posts[1].contentHtml.contains("post 42"))
+    }
+
+    @Test
     fun parsePinnedReplyAndManageButtons() = runBlocking {
         val html = loadAsset("threads/百合會論壇App.html")
         val result = ThreadPageParser().parse(html)

@@ -83,10 +83,11 @@ class ThreadPageParser : Parser<ThreadPage> {
 
                 val floorEl = postEl.selectFirst(".authi .mtit .y")
                 val floorText = floorEl?.text()?.trim() ?: ""
+                val isPinned = floorEl?.selectFirst("img[src*=settop]") != null
+                // Discuz can render a pinned reply as "来自 #" without its original floor.
                 val floor =
                     FLOOR_NUMBER_RE.find(floorText)?.groupValues?.get(1)?.toIntOrNull()
-                        ?: continue
-                val isPinned = floorEl?.selectFirst("img[src*=settop]") != null
+                        ?: if (isPinned) 0 else continue
                 val manageButtons = parseManageButtons(postEl)
 
                 val authorEl = postEl.selectFirst(".authi .z a")

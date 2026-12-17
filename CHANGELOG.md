@@ -1,3 +1,8 @@
+# v1.1.30
+
+- Keep pinned replies in website order when Discuz omits their original floor number. These replies have `isPinned = true` and `floor = 0`. Use `pid` for post identity and hide the floor label when the number is unknown.
+- Preserve numbered replies and continue to skip unnumbered entries without a pin marker.
+
 # v1.1.29
 
 - Add `YamiboResult.flatMapSuccess` to chain operations that return another `YamiboResult` without nesting results. Non-success states pass through unchanged without invoking the transform.

@@ -91,7 +91,8 @@ data class Post(
     val pid: PostId,
 
     /**
-     * Floor number shown on the page (1-based).
+     * Floor number shown on the page (1-based), or 0 when the site omits it
+     * for a pinned reply. Use [pid] to identify the post in either case.
      *
      * Example: 1 for "1#".
      */

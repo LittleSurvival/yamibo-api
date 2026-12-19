@@ -17,6 +17,39 @@ import kotlin.test.*
 /** Exercises the public client and real CIO HTTP transport against a loopback server only. */
 class V1HttpIntegrationTest {
     @Test
+    fun appHeadersApplyOnlyToRestAndJvmDoesNotGuessAPlatform(): Unit = runBlocking {
+        val received = LinkedBlockingQueue<Map<String, List<String>>>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            received.add(exchange.requestHeaders.entries
+                .filter { it.key.startsWith("Yamibo-", ignoreCase = true) }
+                .associate { it.key.lowercase() to it.value })
+            val body = if (exchange.requestURI.path.endsWith("/yami_app_favorites/api.php")) {
+                """{"success":true,"api_version":"1.0","data":{"uid":1,"formhash":"synthetic"}}"""
+            } else saved("app-session-guest")
+            val bytes = body.encodeToByteArray()
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+            exchange.close()
+        }
+        server.start()
+        try {
+            val baseUrl = "http://127.0.0.1:${server.address.port}/bbs/source/plugin/yami_restful_api/v1/"
+            for ((platform, name) in listOf(null to null, YamiboClient.AppPlatform.ANDROID to "android", YamiboClient.AppPlatform.IOS to "ios")) {
+                val client = YamiboClient(apiBaseUrl = baseUrl, appPlatform = platform)
+                try {
+                    assertIs<YamiboResult.Success<*>>(client.home.spacecp.appsession.get())
+                    val expected = if (name == null) emptyMap() else
+                        mapOf("yamibo-client" to listOf("app"), "yamibo-platform" to listOf(name))
+                    assertEquals(expected, received.remove())
+                    assertIs<YamiboResult.Success<*>>(client.appFavorites.session())
+                    assertEquals(emptyMap(), received.remove())
+                } finally { client.close() }
+            }
+        } finally { server.stop(0) }
+    }
+
+    @Test
     fun publicClientSharesCookiesAndSendsUtf8NativeFormBodies(): Unit = runBlocking {
         val requests = LinkedBlockingQueue<Request>()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)

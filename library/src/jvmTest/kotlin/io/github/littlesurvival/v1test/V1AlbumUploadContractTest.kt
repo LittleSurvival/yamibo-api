@@ -39,6 +39,8 @@ class V1AlbumUploadContractTest {
                 exchange.requestHeaders.getFirst("Cookie"),
                 exchange.requestHeaders.getFirst("Content-Type"),
                 exchange.requestBody.use { it.readBytes() },
+                exchange.requestHeaders.getFirst("Yamibo-Client"),
+                exchange.requestHeaders.getFirst("Yamibo-Platform"),
             )
             received.add(request)
             // The configuration and result envelopes match the plugin's saved swfupload responses.
@@ -154,11 +156,14 @@ class V1AlbumUploadContractTest {
     private fun client(server: HttpServer) = YamiboClient(
         apiBaseUrl = "http://127.0.0.1:${server.address.port}/bbs/source/plugin/yami_restful_api/v1/",
         timeoutMillis = 5_000L,
+        appPlatform = YamiboClient.AppPlatform.IOS,
     )
 
     private fun assertRequest(request: Request, method: String) {
         assertEquals(method, request.method)
         assertEquals("auth=synthetic", request.cookie)
+        assertEquals("app", request.client)
+        assertEquals("ios", request.platform)
         assertEquals("/bbs/source/plugin/yami_restful_api/v1/home.php", request.uri.path)
         val query = parseQueryString(request.uri.rawQuery)
         assertEquals(
@@ -173,5 +178,7 @@ class V1AlbumUploadContractTest {
         val cookie: String?,
         val contentType: String?,
         val body: ByteArray,
+        val client: String?,
+        val platform: String?,
     )
 }

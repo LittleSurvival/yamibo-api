@@ -1,5 +1,6 @@
 package io.github.littlesurvival.v1test
 
+import io.github.littlesurvival.YamiboClient.AppPlatform
 import io.github.littlesurvival.core.YamiboResult
 import io.github.littlesurvival.fetch.FetchFactory
 import io.github.littlesurvival.rest.RestTransport
@@ -26,6 +27,17 @@ class V1TransportBoundaryTest {
         fixture { error("No request should be sent") }.use { fixture ->
             for (url in listOf("relative/path", "/api/v1", "//example.test/api", "ftp://example.test/api", "https://user:pass@example.test/api", "https://example.test/api?mod=post", "https://example.test/api#fragment")) {
                 assertFailsWith<IllegalArgumentException>(url) { RestTransport(fixture.fetcher, url) }
+            }
+        }
+    }
+
+    @Test
+    fun sharedCookieStoreRejectsOtherOriginsBeforeSending(): Unit = runBlocking {
+        fixture { fail("Request must not leave the configured origin") }.use { fixture ->
+            for (url in listOf("http://bbs.yamibo.com/", "https://bbs.yamibo.com:8443/", "https://other.example/")) {
+                assertFailsWith<IllegalArgumentException> {
+                    fixture.fetcher.perform(HttpMethod.Get, url)
+                }
             }
         }
     }
@@ -122,6 +134,11 @@ class V1TransportBoundaryTest {
                     assertTrue(requests.last().headers[HttpHeaders.Cookie].orEmpty().contains("nox_jst_v1=synthetic-clearance"))
                 }
                 assertEquals("https://bbs.yamibo.com/", requests[1].url.toString())
+                for ((index, request) in requests.withIndex()) {
+                    // The WAF probe is a regular website GET. Only the REST calls identify the app.
+                    assertEquals(if (index == 1) null else "app", request.headers["Yamibo-Client"])
+                    assertEquals(if (index == 1) null else "android", request.headers["Yamibo-Platform"])
+                }
             }
         }
     }
@@ -134,12 +151,13 @@ class V1TransportBoundaryTest {
         val store = ClientCookieStore().also { it.setAuthenticationCookies("auth=synthetic") }
         val coordinator = WafChallengeCoordinator(config, store).also { it.setHostAvailability(mounted = true, isForeground = true) }
         val client = HttpClient(MockEngine(handler)) { install(HttpTimeout); followRedirects = false }
-        val fetcher = FetchFactory(FetchFactory.Device.DESKTOP, 2_000L, store, coordinator, config, client, client)
+        val fetcher = FetchFactory(FetchFactory.Device.DESKTOP, 2_000L, store, coordinator, config, client, client,
+            origin = Url("https://bbs.yamibo.com/"))
         return Fixture(fetcher, coordinator)
     }
 
     private class Fixture(val fetcher: FetchFactory, val coordinator: WafChallengeCoordinator) : AutoCloseable {
-        val transport = RestTransport(fetcher, "https://bbs.yamibo.com/source/plugin/yami_restful_api/v1/")
+        val transport = RestTransport(fetcher, "https://bbs.yamibo.com/source/plugin/yami_restful_api/v1/", AppPlatform.ANDROID)
         override fun close() { coordinator.close(); fetcher.close() }
     }
 }

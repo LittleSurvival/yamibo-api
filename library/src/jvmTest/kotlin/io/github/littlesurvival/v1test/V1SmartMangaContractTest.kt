@@ -7,7 +7,6 @@ import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.fetch.FetchFactory
 import io.github.littlesurvival.rest.ForumApi
 import io.github.littlesurvival.rest.RestTransport
-import io.github.littlesurvival.rest.forum.viewthread.ComicOrder
 import io.github.littlesurvival.rest.forum.viewthread.comiccatalog.ComicCatalogResponse
 import io.github.littlesurvival.rest.forum.viewthread.comicpages.ComicPagesResponse
 import io.github.littlesurvival.waf.ClientCookieStore
@@ -35,7 +34,7 @@ class V1SmartMangaContractTest {
             {
                 "success": true, "api_version": "1.0", "data": {
                     "seed_tid": 154, "fid": 2, "title": "Example Comic",
-                    "source": "board_scan", "scan_truncated": false, "order": "desc",
+                    "source": "board_scan", "scan_truncated": false, "ordertype": 1,
                     "chapters": [
                         {"tid": 155, "title": "Example Comic 番外", "chapter_number": null, "part": 0, "number": 2},
                         {"tid": 154, "title": "Example Comic 第1話", "chapter_number": 1, "part": 0, "number": 1}
@@ -44,15 +43,15 @@ class V1SmartMangaContractTest {
                 }
             }
         """.trimIndent()
-        withComicResponse("comiccatalog", page = 2, order = "desc", body = body) { forum ->
+        withComicResponse("comiccatalog", page = 2, orderType = 1, body = body) { forum ->
             val result = assertIs<YamiboResult.Success<ComicCatalogResponse>>(
-                forum.viewthread.comiccatalog.get(ThreadId(154), page = 2, order = ComicOrder.Desc),
+                forum.viewthread.comiccatalog.get(ThreadId(154), page = 2, reverse = true),
             ).value
             assertEquals(ThreadId(154), result.seedTid)
             assertEquals(ForumId(2), result.fid)
             assertEquals("board_scan", result.source)
             assertEquals(false, result.scanTruncated)
-            assertEquals(ComicOrder.Desc, result.order)
+            assertEquals(1, result.orderType)
             assertEquals(listOf(2, 1), result.chapters.map { it.number })
             assertNull(result.chapters.first().chapterNumber)
             assertEquals(1, result.chapters.last().chapterNumber)
@@ -63,31 +62,51 @@ class V1SmartMangaContractTest {
     }
 
     @Test
+    fun catalogDefaultsToAscendingWhenOnlyTheSeedMatches(): Unit = runBlocking {
+        val body = """
+            {
+                "success": true, "api_version": "1.0", "data": {
+                    "seed_tid": 154, "fid": 2, "title": "Example Comic",
+                    "source": "board_scan", "scan_truncated": false, "ordertype": 0,
+                    "chapters": [
+                        {"tid": 154, "title": "Example Comic 第1話", "chapter_number": 1, "part": 0, "number": 1}
+                    ],
+                    "pagination": {"page": 1, "page_size": 20, "total_items": 1, "total_pages": 1}
+                }
+            }
+        """.trimIndent()
+        withComicResponse("comiccatalog", page = 1, orderType = 0, body = body) { forum ->
+            val result = assertIs<YamiboResult.Success<ComicCatalogResponse>>(
+                forum.viewthread.comiccatalog.get(ThreadId(154)),
+            ).value
+            assertEquals(0, result.orderType)
+            assertEquals(result.seedTid, result.chapters.single().tid)
+        }
+    }
+
+    @Test
     fun imagesKeepRepeatedUrlsAndOccurrencesInWireOrder(): Unit = runBlocking {
         val imageUrl = "https://comic.example/source%2Bname.png?aid=17&nothumb=1#full"
-        for ((order, wireValue, numbers) in listOf(
-            Triple(ComicOrder.Asc, "asc", listOf(1, 2)),
-            Triple(ComicOrder.Desc, "desc", listOf(2, 1)),
-        )) {
+        for ((orderType, numbers) in listOf(0 to listOf(1, 2), 1 to listOf(2, 1))) {
             val images = numbers.joinToString(",") { number ->
                 """{"pid": 3212, "url": "$imageUrl", "occurrence": ${number - 1}, "number": $number}"""
             }
             val body = """
                 {
                     "success": true, "api_version": "1.0", "data": {
-                        "tid": 154, "fid": 2, "title": "Example Comic 第1話", "order": "$wireValue",
+                        "tid": 154, "fid": 2, "title": "Example Comic 第1話", "ordertype": $orderType,
                         "images": [$images],
                         "pagination": {"page": 1, "page_size": 50, "total_items": 2, "total_pages": 1}
                     }
                 }
             """.trimIndent()
-            withComicResponse("comicpages", page = 1, order = wireValue, body = body) { forum ->
+            withComicResponse("comicpages", page = 1, orderType = orderType, body = body) { forum ->
                 val pages = forum.viewthread.comicpages
-                val response = if (order == ComicOrder.Asc) pages.get(ThreadId(154))
-                    else pages.get(ThreadId(154), order = order)
+                val response = if (orderType == 0) pages.get(ThreadId(154))
+                    else pages.get(ThreadId(154), reverse = true)
                 val result = assertIs<YamiboResult.Success<ComicPagesResponse>>(response).value
                 assertEquals(ThreadId(154), result.tid)
-                assertEquals(order, result.order)
+                assertEquals(orderType, result.orderType)
                 assertEquals(listOf(PostId(3212), PostId(3212)), result.images.map { it.pid })
                 assertEquals(listOf(imageUrl, imageUrl), result.images.map { it.url })
                 assertEquals(numbers.map { it - 1 }, result.images.map { it.occurrence })
@@ -100,12 +119,12 @@ class V1SmartMangaContractTest {
     private suspend fun withComicResponse(
         action: String,
         page: Int,
-        order: String,
+        orderType: Int,
         body: String,
         use: suspend (ForumApi) -> Unit,
     ) {
         val client = HttpClient(MockEngine { request ->
-            assertRequest(request, action, page, order)
+            assertRequest(request, action, page, orderType)
             respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }) {
             install(HttpTimeout)
@@ -122,11 +141,14 @@ class V1SmartMangaContractTest {
         }
     }
 
-    private fun assertRequest(request: HttpRequestData, action: String, page: Int, order: String) {
+    private fun assertRequest(request: HttpRequestData, action: String, page: Int, orderType: Int) {
         assertEquals(HttpMethod.Get, request.method)
         assertEquals("/bbs/source/plugin/yami_restful_api/v1/forum.php", request.url.encodedPath)
         assertEquals(
-            mapOf("mod" to "viewthread", "action" to action, "tid" to "154", "page" to page.toString(), "order" to order),
+            mapOf(
+                "mod" to "viewthread", "action" to action, "tid" to "154",
+                "page" to page.toString(), "ordertype" to orderType.toString(),
+            ),
             request.url.parameters.entries().associate { (key, values) -> key to values.single() },
         )
     }

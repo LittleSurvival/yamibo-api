@@ -4,9 +4,8 @@ import io.github.littlesurvival.core.YamiboResult
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.rest.RestTransport
-import io.github.littlesurvival.rest.forum.viewthread.ComicOrder
 import io.github.littlesurvival.rest.forum.viewthread.ComicPagination
-import io.github.littlesurvival.rest.forum.viewthread.comicParameters
+import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
 import io.github.littlesurvival.rest.route
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -16,11 +15,11 @@ class ComicCatalogApi internal constructor(private val transport: RestTransport)
     suspend fun get(
         threadId: ThreadId,
         page: Int = 1,
-        order: ComicOrder = ComicOrder.Asc,
+        reverse: Boolean = false,
     ): YamiboResult<ComicCatalogResponse> = transport.get(
         route("forum", "mod" to "viewthread", "action" to "comiccatalog"),
         ComicCatalogResponse.serializer(),
-        comicParameters(threadId, page, order),
+        ViewThreadQuery(threadId, page, reverse = reverse).parameters(),
     )
 }
 
@@ -32,7 +31,7 @@ data class ComicCatalogResponse(
     val title: String,
     val source: String,
     @SerialName("scan_truncated") val scanTruncated: Boolean,
-    val order: ComicOrder,
+    @SerialName("ordertype") val orderType: Int,
     val chapters: List<ComicChapter>,
     val pagination: ComicPagination,
 )

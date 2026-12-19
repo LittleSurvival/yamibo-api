@@ -94,6 +94,17 @@ class V1ResponseModelTest {
     }
 
     @Test
+    fun pagedTagsUsePerPageWhileTheOverviewHasNoPagination() {
+        val overview = data("tag")
+        assertNull(json.decodeFromJsonElement<TagResponse>(overview).pagination)
+        val pagination = json.parseToJsonElement(
+            """{"page":2,"per_page":20,"total":23,"total_pages":2,"returned":3,"has_more":false}"""
+        )
+        val page = json.decodeFromJsonElement<TagResponse>(JsonObject(overview + ("pagination" to pagination)))
+        assertEquals(20, assertNotNull(page.pagination).pageSize)
+    }
+
+    @Test
     fun calendarDatesAndDynamicProfileValuesDoNotAcquireTimezoneAssumptions() {
         val space = json.decodeFromJsonElement<SpaceThreadResponse>(data("space-thread"))
         val day = space.threads.first().dateline

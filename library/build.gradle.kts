@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = "1.1.27"
+version = providers.gradleProperty("yamiboApiVersion").getOrElse("1.1.27")
 
 kotlin {
     jvm()
@@ -34,6 +34,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.ktor.client.core)
+            implementation(libs.okio)
             api(libs.kotlinx.serialization.json)
             implementation(libs.ksoup)
             implementation(libs.kotlinx.datetime)

@@ -12,6 +12,12 @@ import io.github.littlesurvival.rest.home.spacecp.appsession.AppSessionUser
 import io.github.littlesurvival.rest.model.ViewThreadResponse
 import io.ktor.http.parseQueryString
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import kotlin.test.Test
@@ -45,10 +51,14 @@ class AppSessionAndNovelReaderTest {
         withServer({ saved("viewthread-read-html") }) { client, requests ->
             val threadId = ThreadId(184)
             val result = assertIs<YamiboResult.Success<ViewThreadResponse>>(client.forum.viewthread.read(threadId)).value
-            val parameters = mapOf("mod" to listOf("viewthread"), "mode" to listOf("read"), "tid" to listOf("184"), "page" to listOf("1"))
+            val parameters = mapOf(
+                "mod" to listOf("viewthread"), "mode" to listOf("read"), "tid" to listOf("184"),
+                "page" to listOf("1"), "ordertype" to listOf("0"),
+            )
             assertEquals(Request("GET", "/v1/forum.php", parameters, null, ""), requests.remove())
             assertEquals(threadId, result.thread.tid)
             assertEquals(result.thread.authorid, result.pagination.authorid)
+            assertEquals(0, result.pagination.orderType)
             assertEquals(2, result.pagination.totalPages)
             assertEquals(listOf(1, 2, 3), result.posts.map { it.number })
             assertEquals("READ_OWNER_FIRST <strong>formatted</strong>", result.posts.first().message)
@@ -60,6 +70,38 @@ class AppSessionAndNovelReaderTest {
             assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(ThreadId(0)) }
             assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(threadId, page = 0) }
             assertEquals(0, requests.size)
+        }
+    }
+
+    @Test
+    fun reverseReaderKeepsTheOpeningPostAndServerReplyOrder(): Unit = runBlocking {
+        val envelope = Json.parseToJsonElement(saved("viewthread-read-html")).jsonObject
+        val data = envelope.getValue("data").jsonObject
+        val posts = data.getValue("posts").jsonArray
+        // In reverse mode the first post is extra. These two replies fill a single page.
+        val pagination = JsonObject(data.getValue("pagination").jsonObject + mapOf(
+            "order_type" to JsonPrimitive(1), "page_size" to JsonPrimitive(2),
+            "total_posts" to JsonPrimitive(3), "total_pages" to JsonPrimitive(1),
+        ))
+        val reversed = JsonObject(data + mapOf(
+            "pagination" to pagination,
+            "posts" to JsonArray(listOf(posts.first()) + posts.drop(1).reversed()),
+        ))
+        val body = JsonObject(envelope + ("data" to reversed)).toString()
+        withServer({ body }) { client, requests ->
+            val result = assertIs<YamiboResult.Success<ViewThreadResponse>>(
+                client.forum.viewthread.read(ThreadId(184), reverse = true),
+            ).value
+            val parameters = mapOf(
+                "mod" to listOf("viewthread"), "mode" to listOf("read"), "tid" to listOf("184"),
+                "page" to listOf("1"), "ordertype" to listOf("1"),
+            )
+            assertEquals(Request("GET", "/v1/forum.php", parameters, null, ""), requests.remove())
+            assertEquals(1, result.pagination.orderType)
+            assertEquals(2, result.pagination.pageSize)
+            assertEquals(3, result.pagination.totalPosts)
+            assertEquals(1, result.pagination.totalPages)
+            assertEquals(listOf(1, 3, 2), result.posts.map { it.number })
         }
     }
 

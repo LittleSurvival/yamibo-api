@@ -1,5 +1,6 @@
 package io.github.littlesurvival.rest
 
+import io.github.littlesurvival.YamiboClient.AppPlatform
 import io.github.littlesurvival.core.YamiboResult
 import io.github.littlesurvival.fetch.FetchFactory
 import io.github.littlesurvival.fetch.ReplayPolicy
@@ -38,6 +39,7 @@ internal fun route(script: String, vararg selectors: Pair<String, String>) =
 internal class RestTransport(
     private val fetcher: FetchFactory,
     baseUrl: String,
+    private val appPlatform: AppPlatform? = null,
 ) {
     init {
         require(Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(baseUrl)) {
@@ -88,6 +90,10 @@ internal class RestTransport(
                 noRedirect = true,
             ) {
                 accept(ContentType.Application.Json)
+                if (appPlatform != null) {
+                    headers["Yamibo-Client"] = "app"
+                    headers["Yamibo-Platform"] = appPlatform.header
+                }
                 body?.let { setBody(it) }
             }
             if (WafChallengeDetector.detect(response.toHttpError(url)) != null) {

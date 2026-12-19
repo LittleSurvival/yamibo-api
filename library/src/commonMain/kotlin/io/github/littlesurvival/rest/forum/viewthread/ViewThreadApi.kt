@@ -20,16 +20,15 @@ class ViewThreadApi internal constructor(private val transport: RestTransport) {
         transport.get(route("forum", "mod" to "viewthread"), ViewThreadResponse.serializer(), query.parameters())
 
     /** Returns the thread author's visible posts with their ordinary HTML bodies. */
-    suspend fun read(threadId: ThreadId, page: Int = 1): YamiboResult<ViewThreadResponse> {
-        require(threadId.value > 0)
-        require(page > 0)
-        val query = Parameters.build {
-            append("tid", threadId.value.toString())
-            append("page", page.toString())
-        }
-        val endpoint = route("forum", "mod" to "viewthread", "mode" to "read")
-        return transport.get(endpoint, ViewThreadResponse.serializer(), query)
-    }
+    suspend fun read(
+        threadId: ThreadId,
+        page: Int = 1,
+        reverse: Boolean = false,
+    ): YamiboResult<ViewThreadResponse> = transport.get(
+        route("forum", "mod" to "viewthread", "mode" to "read"),
+        ViewThreadResponse.serializer(),
+        ViewThreadQuery(threadId, page, reverse = reverse).parameters(),
+    )
 }
 
 data class ViewThreadQuery(

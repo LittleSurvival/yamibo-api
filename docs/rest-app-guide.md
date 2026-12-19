@@ -1,6 +1,24 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁適用於 `yamibo-api` 的 `1.1.27-restful-api` 分支，對應插件的 [yamibo-app-only-v0.1.0](https://github.com/Yamibo300/yamibo-dicuz-plugins/tree/yamibo-app-only-v0.1.0)。以下 URL 都相對於站點的 `/source/plugin/yami_restful_api/v1/`。範例在協程內呼叫，使用同一個已設定登入 Cookie 的 `YamiboClient`。
+本頁適用於 `yamibo-api` 的 `1.1.27-restful-api` 分支，對應插件的 [yamibo-app-only-v0.1.0](https://github.com/Yamibo300/yamibo-dicuz-plugins/tree/yamibo-app-only-v0.1.0)。除獨立書架外，以下 URL 都相對於站點的 `/source/plugin/yami_restful_api/v1/`。範例在協程內呼叫，使用同一個已設定登入 Cookie 的 `YamiboClient`。
+
+## App 請求標頭
+
+Android 與 iOS 的 REST 請求會自動帶上 `Yamibo-Client: app` 和對應的 `Yamibo-Platform: android` 或 `Yamibo-Platform: ios`，不傳版本號。標頭只用來識別客戶端，會員權限仍由 Discuz 判定。獨立書架、原站 HTML 與 WAF 探測請求不附加這兩個標頭。
+
+JVM 預設不宣告行動平台。驗收時可用 `YamiboClient(apiBaseUrl = localUrl, appPlatform = YamiboClient.AppPlatform.ANDROID)` 或改用 `YamiboClient.AppPlatform.IOS`。要求標頭的插件會對缺少或不符合要求的請求回傳 HTTP 403，SDK 對應為 `YamiboResult.ApiFailure`，錯誤碼為 `app_client_required`。
+
+若自行載入 `apiDownloadUrl`、`apiSourceUrl`、`apiThumbnailUrl` 或漫畫的 `ComicImage.url`，請只對本站 REST v1 路徑的請求帶入這兩個標頭。不要轉送到一般圖片直連或第三方網站。
+
+## 同步 App 書架
+
+`client.appFavorites` 使用同一站點、同一份 Cookie，直接呼叫獨立插件 `/source/plugin/yami_app_favorites/api.php`。若 Discuz 裝在子目錄，請把子目錄一併放入 `YamiboClient(apiBaseUrl = "https://forum.example/bbs/source/plugin/yami_restful_api/v1/")`。
+
+1. 以 `client.appFavorites.site` 和登入 UID 區分本機書架。首次呼叫 `snapshot()`，之後呼叫 `changes(epoch, since)`。有 `next_page_token` 時傳入同一方法的 `pageToken`，SDK 在續頁只送操作名和 token。每頁都核對帳號、epoch 和版本，末頁才替換快取。插件 1.2.0 會在首頁比對 Discuz 原生帖子收藏。若讀取結果缺少 `reset_rev`，先升級插件再啟用自動寫入。
+2. 用 `FavoriteIds.rss(query, scopeFid)` 算出訂閱 ID。批次中的 `query` 保留原文，局部編輯以 `JsonNull` 表示清除封面，省略欄位則保留原值。
+3. 寫入前用 `session()` 核對 UID 並取得 formhash。將 `FavoriteBatch.encode()` 的字串存入待送佇列，再呼叫 `mutate(formhash, batch)`。回執遺失時沿用原字串，避免重新序列化改變雜湊。收到回執後從原本的讀取版本繼續取得增量。新增帖子和移除同帖最後一個版本會一併更新網站收藏，無須再呼叫原站增刪接口。僅上傳使用者可編輯的資料，`native_linked` 與 `serial_status` 由插件管理。
+4. 刷新全部收藏時呼叫 `refresh(formhash, expectedUid, epoch, baseRev, afterTid)`。第一批省略 `afterTid`，後續使用回應的 `committed_rev` 和 `next_tid`，直到 `next_tid` 為 null。每批最多 100 個不同 tid。累加 `checked`、`updated` 和 `skipped`，從原讀取版本取得卡片更新。手選的可攜封面應同時提交 `cover_manual=true`，改回自動封面時提交 false。
+5. 初始化前先取最新書櫃，確認本機已無待送操作，顯示影響範圍和 `next_reset_at_ms`。使用者確認後以該版號呼叫 `reset(formhash, expectedUid, epoch, baseRev)`。成功後重新抓快照。逾時先讀回狀態，切勿自動重送初始化。版本衝突時重新取得預覽並再確認。插件拒絕時，從 `YamiboResult.ApiFailure` 取得錯誤碼和詳細資料。
 
 ## 發一個普通主題
 
@@ -97,8 +115,14 @@ fun attachmentTag(file: UnusedAttachment): String {
 | 想取得的內容 | Kotlin 呼叫及結果 |
 |---|---|
 | 登入帳號與未讀提示 | `client.home.spacecp.appsession.get()` 回傳 `user`、`formHash`、`unread.pm` 與 `unread.notice`。查詢保留原未讀狀態。 |
-| 小說只看樓主 | `client.forum.viewthread.read(tid, page = 1)`。插件從主題判斷樓主，回傳有權閱讀的樓主樓層。每一樓的 `message` 是 HTML。樓主自己回應讀者的樓層也會出現。 |
-| 漫畫章節目錄 | `client.forum.viewthread.comiccatalog.get(tid, page = 1, order = ComicOrder.Desc)`。從同作品任一話的 `tid` 取得候選章節。 |
-| 漫畫單話圖片 | `client.forum.viewthread.comicpages.get(tid, page = 1, order = ComicOrder.Asc)`。每張圖片有 `pid`、`url`、`occurrence`、`number`。 |
+| 小說只看樓主 | `client.forum.viewthread.read(tid, page = 1, reverse = true)`。插件辨識樓主，保留首樓在第一頁開頭，接著由新到舊列出可見的樓主回覆。每樓的 `message` 是 HTML。 |
+| 漫畫章節目錄 | `client.forum.viewthread.comiccatalog.get(tid, page = 1, reverse = true)`。從同作品任一話的 `tid` 取得倒序候選章節。 |
+| 漫畫單話圖片 | `client.forum.viewthread.comicpages.get(tid, page = 1)`。每張圖片有 `pid`、`url`、`occurrence`、`number`。 |
 
-漫畫預設為 `ComicOrder.Asc`。切換為 `Desc` 會先反轉整份結果，再切頁；同一章或同一張圖片的 `number` 始終是正序編號。完整日期時間字串使用 Discuz 時區的 `YYYY-MM-DD HH:mm:ss`，只有日期時使用 `YYYY-MM-DD`；有對應 Unix 時間戳時 SDK 保留數值。帖子與日誌正文則保留原有 HTML。
+這三個閱讀接口預設 `reverse = false`，送出 `ordertype=0` 取得正序。指定 `reverse = true` 會送出 `ordertype=1`。只看樓主的排序值在 `pagination.orderType`（JSON 的 `pagination.order_type`），漫畫則在 `orderType`（JSON 的 `ordertype`）。漫畫倒序會先反轉整份結果再切頁，同一章或圖片的 `number` 始終是正序編號。
+
+只看樓主倒序時，第一頁會額外帶上首樓，最多可收到 `pagination.pageSize + 1` 筆。`totalPosts` 包含首樓，`totalPages` 依樓主回覆數計算，至少一頁。翻頁請以回應的 `pagination.totalPages` 為準。
+
+升級時請同步更新插件與 SDK。漫畫請求中原有的 `order = ComicOrder.Desc` 改用 `reverse = true`，原有的 `ComicOrder.Asc` 可直接省略。
+
+完整日期時間字串使用 Discuz 時區的 `YYYY-MM-DD HH:mm:ss`，只有日期時使用 `YYYY-MM-DD`。有對應 Unix 時間戳時 SDK 保留數值。帖子與日誌正文則保留原有 HTML。

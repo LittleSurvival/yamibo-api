@@ -10,8 +10,10 @@ import io.github.littlesurvival.dto.value.PostId
 import io.github.littlesurvival.dto.value.TagId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.dto.value.UserId
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 /** Public response models preserve native HTML as strings. */
 @Serializable
@@ -39,7 +41,9 @@ data class RestTime(val datetime: String, val timestamp: Long)
 @Serializable
 data class RestPagination(
     val page: Int,
-    @SerialName("page_size") val pageSize: Int,
+    // Discuz tag thread and blog lists use per_page.
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("page_size") @JsonNames("per_page") val pageSize: Int,
     @SerialName("total_pages") val totalPages: Int?,
     val total: Int? = null,
     val returned: Int? = null,

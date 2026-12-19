@@ -1,6 +1,7 @@
 package io.github.littlesurvival.fetch
 
 import io.github.littlesurvival.Fetcher
+import io.github.littlesurvival.YamiboClient.AppPlatform
 import io.github.littlesurvival.core.FetchResult
 import io.github.littlesurvival.fetch.network.WafChallengeDetector
 import io.github.littlesurvival.waf.ClientCookieStore
@@ -18,11 +19,14 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.isSuccess
 
 internal expect fun createPlatformHttpClient(): HttpClient
 
 internal expect fun createPlatformHttpClientNoRedirect(): HttpClient
+
+internal expect val currentAppPlatform: AppPlatform?
 
 internal enum class ReplayPolicy {
     SAFE_ONCE,
@@ -58,6 +62,7 @@ class FetchFactory internal constructor(
     private val recoveryConfig: WafRecoveryConfig,
     private val client: HttpClient = createPlatformHttpClient(),
     private val noRedirectClient: HttpClient = createPlatformHttpClientNoRedirect(),
+    private val origin: Url? = null,
 ) : Fetcher<String> {
     constructor(device: Device, timeoutMillis: Long) : this(
         device = device,
@@ -93,6 +98,12 @@ class FetchFactory internal constructor(
         userAgent: String = device.userAgent,
         block: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse {
+        origin?.let {
+            val target = Url(url)
+            require(target.protocol == it.protocol && target.host == it.host && target.port == it.port) {
+                "Request outside configured forum origin"
+            }
+        }
         val useClient = if (noRedirect) noRedirectClient else client
         return useClient.request(url) {
             this.method = method

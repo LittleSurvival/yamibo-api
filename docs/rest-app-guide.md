@@ -110,6 +110,8 @@ fun attachmentTag(file: UnusedAttachment): String {
 | 留言到日誌 | `client.home.spacecp.comment.post(blogId, BlogCommentRequest(hash, "留言"))` |
 | 發私訊 | `client.home.spacecp.pm.post(SendPrivateMessageQuery(userId), SendPrivateMessageRequest(hash, "訊息"))` |
 
+日誌留言的 `id` 和 `idtype=blogid` 由 SDK 同時寫入網址與表單，呼叫方式不變。App-only REST 0.0.5 也接受舊版 SDK 只在網址指定目標的請求。兩處目標不一致時回 400，日誌已關閉留言時回 403。
+
 ## 只看樓主、漫畫排序與日期
 
 | 想取得的內容 | Kotlin 呼叫及結果 |

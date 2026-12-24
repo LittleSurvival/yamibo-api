@@ -146,7 +146,8 @@ class RestApiContractTest {
             Case(mapOf("ac" to "favorite", "op" to "delete", "favid" to "10"), fields("deletesubmit" to "true")) {
                 it.home.spacecp.favorite.post(DeleteFavoriteQuery(FavoriteId(10)), DeleteFavoriteRequest(hash))
             },
-            Case(mapOf("ac" to "comment", "idtype" to "blogid", "id" to "4"), fields("commentsubmit" to "true", "message" to message)) {
+            Case(mapOf("ac" to "comment", "idtype" to "blogid", "id" to "4"),
+                fields("id" to "4", "idtype" to "blogid", "commentsubmit" to "true", "message" to message)) {
                 it.home.spacecp.comment.post(BlogId(4), BlogCommentRequest(hash, message))
             },
             Case(mapOf("ac" to "friend", "op" to "add", "uid" to "5"), fields("addsubmit" to "true", "gid" to "0", "note" to message)) {

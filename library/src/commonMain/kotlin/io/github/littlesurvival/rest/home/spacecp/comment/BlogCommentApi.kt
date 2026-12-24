@@ -17,6 +17,9 @@ class BlogCommentApi internal constructor(private val transport: RestTransport) 
             MutationResponse.serializer(BlogCommentIdentifiers.serializer()),
             Parameters.build { id("id", blogId.value) }, Parameters.build {
                 append("formhash", request.formHash.value)
+                // Installed Discuz versions read the target from the submitted form.
+                id("id", blogId.value)
+                append("idtype", "blogid")
                 append("commentsubmit", "true")
                 append("message", request.message)
             })

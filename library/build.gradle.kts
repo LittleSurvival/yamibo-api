@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = providers.gradleProperty("yamiboApiVersion").getOrElse("1.2.0")
+version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.0")
 
 kotlin {
     jvm()
@@ -29,15 +29,12 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     // linuxX64 removed — Compose Multiplatform does not support Linux native targets.
-    // Pure-Kotlin code (AST, parser, config) still compiles for all targets via commonMain.
 
     sourceSets {
         commonMain.dependencies {
             implementation(libs.ktor.client.core)
             implementation(libs.okio)
             api(libs.kotlinx.serialization.json)
-            implementation(libs.ksoup)
-            implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.coroutines.core)
 
             // Compose Multiplatform
@@ -68,7 +65,7 @@ mavenPublishing {
 
     pom {
         name = "yamibo-api"
-        description = "Yamibo API library."
+        description = "Kotlin Multiplatform client for the Yamibo REST API."
         inceptionYear = "2026"
         url = "https://github.com/LittleSurvival/yamibo-api"
         licenses {

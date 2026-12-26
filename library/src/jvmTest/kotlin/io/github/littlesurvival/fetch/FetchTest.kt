@@ -29,9 +29,23 @@ import io.github.littlesurvival.rest.home.spacecp.pm.*
 import io.github.littlesurvival.rest.search.forum.SearchRequest
 import io.github.littlesurvival.rest.misc.tag.TagQuery
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.BeforeClass
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
+/** Manual REST checks that use local account fixtures and can modify the live forum. */
 class FetchTest {
+    companion object {
+        @BeforeClass
+        @JvmStatic
+        fun requireLiveAccountOptIn() {
+            assumeTrue(
+                "These manual requests can modify the live forum.",
+                System.getenv("YAMIBO_RUN_LIVE_TESTS") == "1",
+            )
+        }
+    }
 
     private fun loadAsset(name: String): String =
         this::class.java.classLoader!!.getResourceAsStream("assets/$name")!!
@@ -44,28 +58,31 @@ class FetchTest {
     }
     private val formHash = FormHash(loadAsset("secret/formhash"))
 
+    @AfterTest
+    fun close() = client.close()
+
     @Test
     fun testProfile(): Unit = runBlocking {
         val profileResult = client.home.space.profile.get(userId = UserId(585888))
-        debugLog("fetchProfileInfo", profileResult)
+        debugLog("home.space.profile.get", profileResult)
     }
 
     @Test
     fun testForum(): Unit = runBlocking {
         val forumResult = client.forum.forumdisplay.get(ForumDisplayQuery(YamiboForum.SEA.forumId))
-        debugLog("fetchForumById", forumResult)
+        debugLog("forum.forumdisplay.get", forumResult)
     }
 
     @Test
     fun testAddForum() : Unit = runBlocking {
         val favoriteResult = client.home.spacecp.favorite.post(FavoriteTarget.Forum(ForumId(16)), AddFavoriteRequest(formHash))
-        debugLog("fetchAddFavorite", favoriteResult)
+        debugLog("home.spacecp.favorite.post (forum)", favoriteResult)
     }
 
     @Test
     fun testFavorite(): Unit = runBlocking {
         val favoriteResult = client.home.space.favorite.get(type = FavoriteType.Thread, page = 1)
-        debugLog("fetchFavorite", favoriteResult)
+        debugLog("home.space.favorite.get", favoriteResult)
 
         if (favoriteResult is YamiboResult.Success) {
             val ids = favoriteResult.value.items.map { it.favoriteId.also { id -> println(id) } }
@@ -82,14 +99,14 @@ class FetchTest {
     fun testAddFavorite(): Unit = runBlocking {
         val addFavoriteResult = client.home.spacecp.favorite.post(FavoriteTarget.Thread(ThreadId(562654)), AddFavoriteRequest(formHash))
 
-        debugLog("fetchAddFavorite", addFavoriteResult)
+        debugLog("home.spacecp.favorite.post (thread)", addFavoriteResult)
     }
 
     @Test
     fun testRemoveFavorite(): Unit = runBlocking {
         //2549313
         val removeFavorite = client.home.spacecp.favorite.post(DeleteFavoriteQuery(FavoriteId(123456)), DeleteFavoriteRequest(formHash))
-        debugLog("fetchRemoveFavorite", removeFavorite)
+        debugLog("home.spacecp.favorite.post (delete)", removeFavorite)
     }
 
     @Test
@@ -102,39 +119,39 @@ class FetchTest {
         if (threadResult is YamiboResult.Success) {
             println("post size : ${threadResult.value.posts.size}")
         }
-        debugLog("fetchThreadById", threadResult)
+        debugLog("forum.viewthread.get", threadResult)
     }
 
     @Test
     fun testFindPost(): Unit = runBlocking {
         val findPostResult = client.forum.redirect.findpost.get(FindPostQuery(PostId(41206202)))
-        debugLog("fetchFindPost", findPostResult)
+        debugLog("forum.redirect.findpost.get", findPostResult)
     }
 
     @Test
     fun testRatePost(): Unit = runBlocking {
         val ratePostResult = client.forum.misc.rate.post(RateQuery(ThreadId(564532), PostId(41404794)), RateRequest(formHash, listOf(CreditScore(CreditId(1), 5))))
-        debugLog("fetchRatePost", ratePostResult)
+        debugLog("forum.misc.rate.post", ratePostResult)
     }
 
     @Test
     fun testSearch() = runBlocking {
         val query = "百合"
         val result = client.search.forum.post(SearchRequest(formHash, query))
-        debugLog("fetchSearch(\"$query\")", result)
+        debugLog("search.forum.post", result)
     }
 
     @Test
     fun testSearchById() = runBlocking {
         val id = SearchId(44662)
         val result = client.search.forum.get(id, 1)
-        debugLog("fetchSearchById(\"\", $id, 1)", result)
+        debugLog("search.forum.get", result)
     }
 
     @Test
     fun testSetHomePage() = runBlocking {
         val homePage = client.forum.index.get()
-        debugLog("fetchHomePage", homePage)
+        debugLog("forum.index.get", homePage)
     }
 
     @Test
@@ -143,7 +160,7 @@ class FetchTest {
             VotePollQuery(YamiboForum.SEA.forumId, ThreadId(559877)),
             VotePollRequest(formHash, listOf(PollOptionId(32952), PollOptionId(32954))),
         )
-        debugLog("votePoll", pollResult)
+        debugLog("forum.misc.votepoll.post", pollResult)
     }
 
     @Test
@@ -151,35 +168,35 @@ class FetchTest {
         //568644, 568611
         val tagResult = client.forum.viewthread.get(ViewThreadQuery(ThreadId(568611))).mapSuccess { it.thread.tags }
 
-        debugLog("Tags", tagResult)
+        debugLog("forum.viewthread.get (tags)", tagResult)
     }
 
     @Test
     fun testTagPage() = runBlocking {
         val result = client.misc.tag.get(TagQuery(TagId(20666)))
 
-        debugLog("TagPage", result)
+        debugLog("misc.tag.get", result)
     }
 
     @Test
     fun testRatePopoutPage() = runBlocking {
         val result = client.forum.misc.rate.get(RateQuery(ThreadId(564532), PostId(41404794)))
 
-        debugLog("RatePopoutPage", result)
+        debugLog("forum.misc.rate.get", result)
     }
 
     @Test
     fun testUserSpaceThreadPage() = runBlocking {
         val result = client.home.space.thread.get(userId = UserId(612748), page = 1)
 
-        debugLog("UserSpaceThreadPage", result)
+        debugLog("home.space.thread.get", result)
     }
 
     @Test
     fun testPrivateMessagePage() = runBlocking {
         val result = client.home.space.pm.get(UserId(723881))
 
-        debugLog("PrivateMessagePage", result)
+        debugLog("home.space.pm.get", result)
     }
 
     @Test
@@ -189,20 +206,20 @@ class FetchTest {
             SendPrivateMessageRequest(formHash, "test"),
         )
 
-        debugLog("SendPrivateMessage", result)
+        debugLog("home.spacecp.pm.post", result)
     }
 
     @Test
     fun testUserSpaceMyBlogPage() = runBlocking {
         val result = client.home.space.blog.get(BlogListQuery(classId = BlogClassId(4571)))
 
-        debugLog("fetchUserSpaceMyBlogs", result)
+        debugLog("home.space.blog.get (list)", result)
     }
 
     @Test
     fun testBlogPage() = runBlocking {
         val result = client.home.space.blog.get(BlogDetailQuery(BlogId(117698)))
 
-        debugLog("fetchBlogPage", result)
+        debugLog("home.space.blog.get (detail)", result)
     }
 }

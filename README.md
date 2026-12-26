@@ -1,19 +1,19 @@
 # yamibo-api
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-blue.svg)](https://kotlinlang.org/docs/multiplatform.html)
-[![Version](https://img.shields.io/badge/version-1.2.0-green.svg)](https://github.com/LittleSurvival/yamibo-api/releases/tag/v1.2.0)
+![SDK 2.0.0](https://img.shields.io/badge/SDK-2.0.0-blue.svg)
 
 [English](#english-version) | [中文](#traditional-chinese-version) | [REST App Integration Guide · App 整合指南](docs/rest-app-guide.md)
 ---
 <h2 id="english-version"> </h2>
-A purely functional, highly asynchronous Kotlin Multiplatform (KMP) client library for the Yamibo forum. `yamibo-api` handles network requests, Cookie sessions, and REST JSON decoding, exposing forum data as strongly typed Kotlin data transfer objects (DTOs) for Android, iOS, and JVM.
+`yamibo-api` is a Kotlin Multiplatform client for the Yamibo REST plugins. Android, iOS and JVM callers share typed JSON responses and session management.
 
 ### ✨ Features
 * **Kotlin Multiplatform (KMP):** Supports Android, iOS, and JVM out of the box using Ktor.
 * **Coroutines First:** Network calls use suspending functions.
 * **Strongly Typed DTOs:** Get structured `ProfileResponse`, `ViewThreadResponse`, and `ForumDisplayResponse` data. Post bodies remain HTML strings.
-* **Safe Error Handling:** `ApiFailure` extends `YamiboResult.Failure` with the HTTP status, plugin code and details. Match it before `Failure` when you need those fields.
-* **Migration:** Existing HTML methods remain available. The new REST methods are opt-in and share the same client session.
+* **Errors**  `ApiFailure` carries the HTTP status, plugin code and details. `Failure` covers transport and response decoding errors.
+* **Migration to 2.0**  Replace all `fetch*` calls with typed REST methods. Website scraping, daily check-in and missed-day check-in have been removed. See the [migration table](docs/rest-app-guide.md#從-1x-遷移到-20).
 
 ### 🧰 Compatibility
 | Dependency | Supported Version |
@@ -46,7 +46,7 @@ Include the following in your `pom.xml`:
 
 ### 🚀 Quick Start
 
-Use one `YamiboClient` for the app. Public routes can be called as a guest. Set the Cookie header from your signed-in session for routes that require authentication.
+Android and iOS set the required app headers automatically. JVM tests must explicitly select `YamiboClient.AppPlatform.ANDROID` or `IOS` with the `appPlatform` parameter. Use one client for the session and set its Cookie header for authenticated requests.
 
 ```kotlin
 import io.github.littlesurvival.YamiboClient
@@ -62,9 +62,6 @@ suspend fun showForums(cookie: String? = null) {
                 println("Found $forumCount forums.")
             }
             is YamiboResult.ApiFailure -> println("${result.statusCode} ${result.code}")
-            YamiboResult.NotLoggedIn -> println("Sign in to continue.")
-            YamiboResult.Maintenance -> println("The forum is under maintenance.")
-            is YamiboResult.NoPermission -> println(result.message())
             is YamiboResult.WafChallenge -> println(result.message())
             is YamiboResult.Failure -> println(result.message())
         }
@@ -130,7 +127,7 @@ fun YamiboApp(isForeground: Boolean) {
 }
 ```
 
-Successful recovery only makes the current load take longer: the host polls the platform cookie store without waiting for the destination page to finish, verifies `nox_jst_v1`, and replays an eligible request at most once. The client keeps one composed Cookie header and replaces only its `nox_jst_v1` entry; WAF-host guest cookies are never imported. Routine `setCookie()` calls preserve the current NOX entry. When an app-owned trusted login or sign-in WebView produces a complete cookie snapshot, call `client.setCookie(cookie, importNox = true)` so a valid newer NOX entry can replace it explicitly. If silent recovery fails, the API returns `YamiboResult.WafChallenge`; keep the existing failure UI and let the user refresh to fetch again. Headless/background clients never create a WebView. Call `client.clearCookies()` during logout to clear authentication state while preserving NOX. Use `client.clearCookies(clearNox = true)` only for a full network-cookie reset. `WafRecoveryConfig(enabled = false)` disables automatic recovery.
+A successful browser check permits one GET retry. A POST is never replayed. Handle `YamiboResult.WafChallenge` before asking the user to retry a write. `setCookie()` preserves the current verification cookie. Use `setCookie(cookie, importNox = true)` only with a complete, trusted browser snapshot. `clearCookies()` logs out, while `clearCookies(clearNox = true)` clears all stored cookies. `WafRecoveryConfig(enabled = false)` disables recovery.
 
 ---
 
@@ -142,8 +139,8 @@ Successful recovery only makes the current load take longer: the host polls the 
 * **跨平台支援 (KMP)：** 透過 Ktor 網路框架，開箱即支援 Android、iOS 以及 JVM 等不同受眾。
 * **協程優先 (Coroutines First)：** 網路呼叫採用暫停函式 (suspend)。
 * **強型別模型 (Strongly Typed DTOs)：** 提供 `ProfileResponse`、`ViewThreadResponse`、`ForumDisplayResponse` 等結構化資料。貼文正文以 HTML 字串提供。
-* **錯誤處理**　`ApiFailure` 繼承 `YamiboResult.Failure`。若需要 HTTP 狀態、插件錯誤碼或詳細資料，請在 `Failure` 之前比對 `ApiFailure`。
-* **逐步升級**　原有 HTML 方法繼續可用，與新 REST 方法共用同一個客戶端的登入狀態。
+* **錯誤處理**　插件拒絕請求時，`ApiFailure` 提供 HTTP 狀態、錯誤碼及詳細資料。連線或 JSON 解碼失敗時回傳 `Failure`。
+* **升級至 2.0**　原本的 `fetch*` 已移除，請依[遷移對照表](docs/rest-app-guide.md#從-1x-遷移到-20)改用 REST 方法。SDK 不再抓取網頁，暫不提供每日簽到與補簽。
 
 ### 🧰 系統兼容性
 | 依賴項目 | 支援版本 |
@@ -176,7 +173,7 @@ dependencies {
 
 ### 🚀 快速開始
 
-App 請共用同一個 `YamiboClient`。公開路由可以訪客身分呼叫。需要登入的路由使用登入後取得的 Cookie。
+Android 和 iOS 會自動傳送 App 標頭。JVM 測試需以 `appPlatform` 指定 `YamiboClient.AppPlatform.ANDROID` 或 `IOS`。同一工作階段請共用一個 `YamiboClient`，需要登入時設定 Cookie。
 
 ```kotlin
 import io.github.littlesurvival.YamiboClient
@@ -192,9 +189,6 @@ suspend fun showForums(cookie: String? = null) {
                 println("目前共有 $forumCount 個版塊。")
             }
             is YamiboResult.ApiFailure -> println("${result.statusCode} ${result.code}")
-            YamiboResult.NotLoggedIn -> println("請登入後繼續。")
-            YamiboResult.Maintenance -> println("論壇維護中。")
-            is YamiboResult.NoPermission -> println(result.message())
             is YamiboResult.WafChallenge -> println(result.message())
             is YamiboResult.Failure -> println(result.message())
         }
@@ -260,4 +254,4 @@ fun YamiboApp(isForeground: Boolean) {
 }
 ```
 
-恢復成功時，使用者只會感覺本次載入比較久：Host 不等待目的頁面載入完成，會持續讀取平台 Cookie store，驗證 `nox_jst_v1` 後最多重送一次符合政策的請求。Client 內只維護一份合成 Cookie header，恢復時只替換其中的 `nox_jst_v1`，不會匯入 WAF Host 產生的 guest cookies。一般 `setCookie()` 會保留 Client 現有 NOX；若 App 自己的可信登入／簽到 WebView 剛產生完整 cookie snapshot，則呼叫 `client.setCookie(cookie, importNox = true)`，讓其中有效的新 NOX 明確覆蓋。若 silent recovery 失敗，API 回傳 `YamiboResult.WafChallenge`；前端維持原本的失敗畫面，讓使用者 refresh 後重新 fetch 即可。背景或無 UI client 不會建立 WebView。登出時呼叫 `client.clearCookies()`，只清除登入狀態並保留 NOX；只有完整重設網路 Cookie 時才使用 `client.clearCookies(clearNox = true)`。`WafRecoveryConfig(enabled = false)` 可停用自動恢復。
+瀏覽器驗證成功後，GET 最多重送一次。POST 不會自動重送，收到 `YamiboResult.WafChallenge` 時請讓使用者確認後再操作。`setCookie()` 保留既有的驗證 Cookie。只有完整且可信的瀏覽器快照才適用 `setCookie(cookie, importNox = true)`。登出使用 `clearCookies()`，重設全部 Cookie 時使用 `clearCookies(clearNox = true)`。可用 `WafRecoveryConfig(enabled = false)` 停用自動驗證。

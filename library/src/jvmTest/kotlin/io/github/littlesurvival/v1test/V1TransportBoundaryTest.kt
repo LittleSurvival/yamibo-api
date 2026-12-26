@@ -36,7 +36,7 @@ class V1TransportBoundaryTest {
         fixture { fail("Request must not leave the configured origin") }.use { fixture ->
             for (url in listOf("http://bbs.yamibo.com/", "https://bbs.yamibo.com:8443/", "https://other.example/")) {
                 assertFailsWith<IllegalArgumentException> {
-                    fixture.fetcher.perform(HttpMethod.Get, url)
+                    fixture.fetcher.performBuffered(HttpMethod.Get, url)
                 }
             }
         }
@@ -143,6 +143,37 @@ class V1TransportBoundaryTest {
         }
     }
 
+    @Test
+    fun repeatedChallengeStopsAfterOneGetReplay(): Unit = runBlocking {
+        var attempts = 0
+        fixture(recovery = true) {
+            if (++attempts == 2) respond("probe-ok")
+            else respond("<script>window.__noxExpire=30</script>", HttpStatusCode.MethodNotAllowed)
+        }.use { fixture ->
+            val result = async { fixture.transport.get(endpoint, String.serializer()) }
+            val challenge = withTimeout(2_000L) {
+                fixture.coordinator.hostState.filterIsInstance<WafHostState.Verifying>().first()
+            }
+            fixture.coordinator.submitCookie(challenge.request.id, "nox_jst_v1=synthetic-clearance")
+            val rejected = assertIs<YamiboResult.WafChallenge>(result.await())
+            assertEquals(WafRecoveryDisposition.VERIFICATION_FAILED, rejected.recoveryDisposition)
+            assertEquals(3, attempts)
+        }
+    }
+
+    @Test
+    fun plain405RemainsAnOrdinaryFailure(): Unit = runBlocking {
+        var attempts = 0
+        fixture(recovery = true) {
+            attempts++
+            respond("Method Not Allowed", HttpStatusCode.MethodNotAllowed)
+        }.use { fixture ->
+            assertIs<YamiboResult.Failure>(fixture.transport.get(endpoint, String.serializer()))
+            assertIs<WafHostState.Idle>(fixture.coordinator.hostState.value)
+            assertEquals(1, attempts)
+        }
+    }
+
     private fun fixture(
         recovery: Boolean = false,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
@@ -151,8 +182,7 @@ class V1TransportBoundaryTest {
         val store = ClientCookieStore().also { it.setAuthenticationCookies("auth=synthetic") }
         val coordinator = WafChallengeCoordinator(config, store).also { it.setHostAvailability(mounted = true, isForeground = true) }
         val client = HttpClient(MockEngine(handler)) { install(HttpTimeout); followRedirects = false }
-        val fetcher = FetchFactory(FetchFactory.Device.DESKTOP, 2_000L, store, coordinator, config, client, client,
-            origin = Url("https://bbs.yamibo.com/"))
+        val fetcher = FetchFactory(2_000L, store, coordinator, config, Url("https://bbs.yamibo.com/"), client, client)
         return Fixture(fetcher, coordinator)
     }
 

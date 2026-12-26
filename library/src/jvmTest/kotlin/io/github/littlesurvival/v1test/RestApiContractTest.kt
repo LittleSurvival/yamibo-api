@@ -277,9 +277,9 @@ class RestApiContractTest {
 
     private fun fixture(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): Fixture {
         val client = HttpClient(MockEngine(handler)) { install(HttpTimeout); followRedirects = false }
-        val fetcher = FetchFactory(FetchFactory.Device.DESKTOP, 2_000L,
+        val fetcher = FetchFactory(2_000L,
             ClientCookieStore().also { it.setAuthenticationCookies("auth=synthetic") },
-            null, WafRecoveryConfig(enabled = false), client, client)
+            null, WafRecoveryConfig(enabled = false), Url("https://forum.example/"), client, client)
         return Fixture(fetcher, RestTransport(fetcher, "https://forum.example/bbs/source/plugin/yami_restful_api/v1"))
     }
 

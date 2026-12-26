@@ -1,3 +1,11 @@
+# v2.0.0
+
+- **Breaking change**  The SDK now uses REST exclusively. Replace `fetch*` and `votePoll` with the typed methods on `forum`, `home`, `search` and `misc`. See the [migration table](docs/rest-app-guide.md#從-1x-遷移到-20) for all 38 previous methods.
+- Daily check-in and missed-day check-in are unavailable until the plugin provides endpoints. The optional `appFavorites` client requires the separate `yami_app_favorites` plugin.
+- Android and iOS send the app and platform headers automatically on REST v1 requests. Author-only reading, comic catalogs and comic pages support ascending and descending order.
+- Handle `Success`, `ApiFailure`, `Failure` and `WafChallenge` separately. Plugin errors include the HTTP status, code and details.
+- Post and blog bodies keep their markup from the JSON response. The SDK no longer scrapes pages or falls back to website forms.
+
 # v1.2.0
 
 - Add opt-in REST v1 methods for forum and thread browsing, posting, profiles, messaging, favorites, search, tags and album uploads. Existing HTML methods share the same client session and keep their original behavior.

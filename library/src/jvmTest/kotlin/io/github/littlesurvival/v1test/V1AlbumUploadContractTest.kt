@@ -3,16 +3,15 @@ package io.github.littlesurvival.v1test
 import com.sun.net.httpserver.HttpServer
 import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.payload.UploadFile
+import io.github.littlesurvival.dto.payload.UploadPayload
+import io.github.littlesurvival.dto.response.UploadConfigResponse
+import io.github.littlesurvival.dto.response.UploadResponse
+import io.github.littlesurvival.dto.value.AlbumCategoryId
+import io.github.littlesurvival.dto.value.AlbumId
+import io.github.littlesurvival.dto.value.AlbumPictureId
 import io.github.littlesurvival.dto.value.FormHash
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumCategoryId
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumId
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumPictureId
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumUploadConfigResponse
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumUploadFile
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumUploadRequest
-import io.github.littlesurvival.rest.home.spacecp.swfupload.AlbumUploadResponse
 import io.ktor.http.parseQueryString
-import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
 import java.net.URI
 import java.util.concurrent.LinkedBlockingQueue
@@ -25,6 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 class V1AlbumUploadContractTest {
     @Test
@@ -66,18 +66,18 @@ class V1AlbumUploadContractTest {
         try {
             client.setCookie("auth=synthetic")
             val album = client.home.spacecp.swfupload
-            val config = assertIs<YamiboResult.Success<AlbumUploadConfigResponse>>(album.get()).value
-            assertEquals("Filedata", config.data.uploadField)
-            assertEquals(2048L, config.data.maxImageSize)
-            assertEquals(AlbumId(1), config.data.albums.single().albumId)
+            val config = assertIs<YamiboResult.Success<UploadConfigResponse>>(album.get()).value
+            assertEquals("Filedata", config.config.uploadField)
+            assertEquals(2048L, config.config.maxImageSize)
+            assertEquals(AlbumId(1), config.config.albums.single().albumId)
             val get = assertNotNull(received.poll(5, TimeUnit.SECONDS))
             assertRequest(get, "GET")
             assertTrue(get.body.isEmpty())
 
             val image = byteArrayOf(0, 1, 2, 3, 0x89.toByte(), 0xff.toByte())
-            val result = assertIs<YamiboResult.Success<AlbumUploadResponse>>(album.post(AlbumUploadRequest(
+            val result = assertIs<YamiboResult.Success<UploadResponse>>(album.post(UploadPayload(
                 formHash = FormHash("test-formhash"),
-                file = AlbumUploadFile("封面.png", image),
+                file = UploadFile("封面.png", image),
                 albumId = AlbumId(1),
                 title = "封面 & 附錄",
                 categoryId = AlbumCategoryId(3),
@@ -135,7 +135,7 @@ class V1AlbumUploadContractTest {
         server.start()
         val client = client(server)
         try {
-            val request = AlbumUploadRequest(FormHash("test"), AlbumUploadFile("tiny.png", byteArrayOf(1)))
+            val request = UploadPayload(FormHash("test"), UploadFile("tiny.png", byteArrayOf(1)))
             assertIs<YamiboResult.Failure>(client.home.spacecp.swfupload.post(request))
             assertEquals(1, attempts.get())
             assertEquals(0, redirected.get())
@@ -149,8 +149,8 @@ class V1AlbumUploadContractTest {
     fun rejectsFilenamesThatCouldAlterMultipartHeaders(): Unit {
         val image = byteArrayOf(1)
         listOf("nested/a.png", "nested\\a.png", "bad\".png", "x\r\nInjected: y.png", "n\u0000.png", ".", "..", "")
-            .forEach { filename -> assertFailsWith<IllegalArgumentException> { AlbumUploadFile(filename, image) } }
-        assertFailsWith<IllegalArgumentException> { AlbumUploadFile("empty.png", byteArrayOf()) }
+            .forEach { filename -> assertFailsWith<IllegalArgumentException> { UploadFile(filename, image) } }
+        assertFailsWith<IllegalArgumentException> { UploadFile("empty.png", byteArrayOf()) }
     }
 
     private fun client(server: HttpServer) = YamiboClient(

@@ -1,55 +1,28 @@
 package io.github.littlesurvival.rest.forum.viewthread
 
 import io.github.littlesurvival.core.YamiboResult
-import io.github.littlesurvival.dto.value.PostId
-import io.github.littlesurvival.dto.value.ThreadId
-import io.github.littlesurvival.dto.value.UserId
+import io.github.littlesurvival.dto.page.ThreadPage
+import io.github.littlesurvival.dto.query.ReaderQuery
+import io.github.littlesurvival.dto.query.ThreadQuery
 import io.github.littlesurvival.rest.RestTransport
+import io.github.littlesurvival.rest.codec.threadPageSerializer
 import io.github.littlesurvival.rest.forum.viewthread.comiccatalog.ComicCatalogApi
 import io.github.littlesurvival.rest.forum.viewthread.comicpages.ComicPagesApi
-import io.github.littlesurvival.rest.model.ViewThreadResponse
+import io.github.littlesurvival.rest.parameters
 import io.github.littlesurvival.rest.route
-import io.ktor.http.Parameters
 
 /** GET forum.php?mod=viewthread, including the server's author-only reading mode. */
 class ViewThreadApi internal constructor(private val transport: RestTransport) {
     val comiccatalog = ComicCatalogApi(transport)
     val comicpages = ComicPagesApi(transport)
 
-    suspend fun get(query: ViewThreadQuery): YamiboResult<ViewThreadResponse> =
-        transport.get(route("forum", "mod" to "viewthread"), ViewThreadResponse.serializer(), query.parameters())
+    suspend fun get(query: ThreadQuery): YamiboResult<ThreadPage> =
+        transport.get(route("forum", "mod" to "viewthread"), threadPageSerializer, query.parameters())
 
     /** Returns the thread author's visible posts with their ordinary HTML bodies. */
-    suspend fun read(
-        threadId: ThreadId,
-        page: Int = 1,
-        reverse: Boolean = false,
-    ): YamiboResult<ViewThreadResponse> = transport.get(
+    suspend fun read(query: ReaderQuery): YamiboResult<ThreadPage> = transport.get(
         route("forum", "mod" to "viewthread", "mode" to "read"),
-        ViewThreadResponse.serializer(),
-        ViewThreadQuery(threadId, page, reverse = reverse).parameters(),
+        threadPageSerializer,
+        query.parameters(),
     )
-}
-
-data class ViewThreadQuery(
-    val threadId: ThreadId,
-    val page: Int = 1,
-    val authorId: UserId? = null,
-    val postId: PostId? = null,
-    val reverse: Boolean = false,
-) {
-    init {
-        require(threadId.value > 0)
-        require(page > 0)
-        require(authorId == null || authorId.value > 0)
-        require(postId == null || postId.value > 0)
-    }
-
-    internal fun parameters() = Parameters.build {
-        append("tid", threadId.value.toString())
-        append("page", page.toString())
-        append("ordertype", if (reverse) "1" else "0")
-        authorId?.let { append("authorid", it.value.toString()) }
-        postId?.let { append("viewpid", it.value.toString()) }
-    }
 }

@@ -1,14 +1,15 @@
 package io.github.littlesurvival.v1test
 
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.page.ComicCatalogPage
+import io.github.littlesurvival.dto.page.ComicPagesPage
+import io.github.littlesurvival.dto.query.ReaderQuery
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.PostId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.fetch.FetchFactory
 import io.github.littlesurvival.rest.ForumApi
 import io.github.littlesurvival.rest.RestTransport
-import io.github.littlesurvival.rest.forum.viewthread.comiccatalog.ComicCatalogResponse
-import io.github.littlesurvival.rest.forum.viewthread.comicpages.ComicPagesResponse
 import io.github.littlesurvival.waf.ClientCookieStore
 import io.github.littlesurvival.waf.WafRecoveryConfig
 import io.ktor.client.HttpClient
@@ -21,11 +22,11 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.Url
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
 
 class V1SmartMangaContractTest {
     @Test
@@ -45,8 +46,8 @@ class V1SmartMangaContractTest {
             }
         """.trimIndent()
         withComicResponse("comiccatalog", page = 2, orderType = 1, body = body) { forum ->
-            val result = assertIs<YamiboResult.Success<ComicCatalogResponse>>(
-                forum.viewthread.comiccatalog.get(ThreadId(154), page = 2, reverse = true),
+            val result = assertIs<YamiboResult.Success<ComicCatalogPage>>(
+                forum.viewthread.comiccatalog.get(ReaderQuery(ThreadId(154), page = 2, reverse = true)),
             ).value
             assertEquals(ThreadId(154), result.seedTid)
             assertEquals(ForumId(2), result.fid)
@@ -77,8 +78,8 @@ class V1SmartMangaContractTest {
             }
         """.trimIndent()
         withComicResponse("comiccatalog", page = 1, orderType = 0, body = body) { forum ->
-            val result = assertIs<YamiboResult.Success<ComicCatalogResponse>>(
-                forum.viewthread.comiccatalog.get(ThreadId(154)),
+            val result = assertIs<YamiboResult.Success<ComicCatalogPage>>(
+                forum.viewthread.comiccatalog.get(ReaderQuery(ThreadId(154))),
             ).value
             assertEquals(0, result.orderType)
             assertEquals(result.seedTid, result.chapters.single().tid)
@@ -103,9 +104,9 @@ class V1SmartMangaContractTest {
             """.trimIndent()
             withComicResponse("comicpages", page = 1, orderType = orderType, body = body) { forum ->
                 val pages = forum.viewthread.comicpages
-                val response = if (orderType == 0) pages.get(ThreadId(154))
-                    else pages.get(ThreadId(154), reverse = true)
-                val result = assertIs<YamiboResult.Success<ComicPagesResponse>>(response).value
+                val response = if (orderType == 0) pages.get(ReaderQuery(ThreadId(154)))
+                    else pages.get(ReaderQuery(ThreadId(154), reverse = true))
+                val result = assertIs<YamiboResult.Success<ComicPagesPage>>(response).value
                 assertEquals(ThreadId(154), result.tid)
                 assertEquals(orderType, result.orderType)
                 assertEquals(listOf(PostId(3212), PostId(3212)), result.images.map { it.pid })

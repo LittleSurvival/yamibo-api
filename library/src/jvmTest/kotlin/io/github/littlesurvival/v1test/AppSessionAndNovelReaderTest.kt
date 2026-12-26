@@ -3,21 +3,16 @@ package io.github.littlesurvival.v1test
 import com.sun.net.httpserver.HttpServer
 import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.model.ContentState
+import io.github.littlesurvival.dto.model.User
+import io.github.littlesurvival.dto.page.ThreadPage
+import io.github.littlesurvival.dto.query.ReaderQuery
+import io.github.littlesurvival.dto.response.SessionResponse
+import io.github.littlesurvival.dto.response.UnreadFlags
 import io.github.littlesurvival.dto.value.FormHash
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.dto.value.UserId
-import io.github.littlesurvival.rest.home.spacecp.appsession.AppSessionResponse
-import io.github.littlesurvival.rest.home.spacecp.appsession.AppSessionUnread
-import io.github.littlesurvival.rest.home.spacecp.appsession.AppSessionUser
-import io.github.littlesurvival.rest.model.ViewThreadResponse
 import io.ktor.http.parseQueryString
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import kotlin.test.Test
@@ -25,23 +20,31 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /** Guest and novel fixtures are local plugin HTTP captures. The member token is synthetic. */
 class AppSessionAndNovelReaderTest {
     @Test
     fun sessionUsesCookiesAndDecodesOnlyTheCurrentAccount(): Unit = runBlocking {
         withServer({ request -> saved(if (request.cookie == null) "app-session-guest" else "app-session-member") }) { client, requests ->
-            val guest = assertIs<YamiboResult.Success<AppSessionResponse>>(client.home.spacecp.appsession.get()).value
-            assertEquals(AppSessionResponse(null, null, AppSessionUnread(pm = false, notice = false)), guest)
+            val guest = assertIs<YamiboResult.Success<SessionResponse>>(client.home.spacecp.appsession.get()).value
+            assertEquals(SessionResponse(null, null, UnreadFlags(pm = false, notice = false)), guest)
             val path = "/v1/home.php"
             val parameters = mapOf("mod" to listOf("spacecp"), "ac" to listOf("appsession"))
             assertEquals(Request("GET", path, parameters, null, ""), requests.remove())
 
             client.setCookie("auth=synthetic")
-            val member = assertIs<YamiboResult.Success<AppSessionResponse>>(client.home.spacecp.appsession.get()).value
-            assertEquals(AppSessionUser(UserId(42), "小說讀者"), member.user)
+            val member = assertIs<YamiboResult.Success<SessionResponse>>(client.home.spacecp.appsession.get()).value
+            assertEquals(User(UserId(42), "小說讀者"), member.user)
             assertEquals(FormHash("a1b2c3d4"), member.formHash)
-            assertEquals(AppSessionUnread(pm = true, notice = false), member.unread)
+            assertEquals(UnreadFlags(pm = true, notice = false), member.unread)
             assertEquals(Request("GET", path, parameters, "auth=synthetic", ""), requests.remove())
         }
     }
@@ -50,25 +53,30 @@ class AppSessionAndNovelReaderTest {
     fun readerUsesServerAuthorSelectionAndDecodesNativeHtmlPage(): Unit = runBlocking {
         withServer({ saved("viewthread-read-html") }) { client, requests ->
             val threadId = ThreadId(184)
-            val result = assertIs<YamiboResult.Success<ViewThreadResponse>>(client.forum.viewthread.read(threadId)).value
+            val result = assertIs<YamiboResult.Success<ThreadPage>>(client.forum.viewthread.read(ReaderQuery(threadId))).value
             val parameters = mapOf(
                 "mod" to listOf("viewthread"), "mode" to listOf("read"), "tid" to listOf("184"),
                 "page" to listOf("1"), "ordertype" to listOf("0"),
             )
             assertEquals(Request("GET", "/v1/forum.php", parameters, null, ""), requests.remove())
             assertEquals(threadId, result.thread.tid)
-            assertEquals(result.thread.authorid, result.pagination.authorid)
+            assertEquals(result.thread.author.uid, result.pagination.authorId)
             assertEquals(0, result.pagination.orderType)
             assertEquals(2, result.pagination.totalPages)
             assertEquals(listOf(1, 2, 3), result.posts.map { it.number })
-            assertEquals("READ_OWNER_FIRST <strong>formatted</strong>", result.posts.first().message)
-            assertEquals("2026-12-02 20:09:30", result.posts.first().dateline)
-            assertEquals(1796213370L, result.posts.first().timestamp)
+            assertEquals(listOf(1, 3, 4), result.posts.map { it.floor })
+            assertEquals(result.thread.author.uid, result.posts[1].author.uid)
+            assertNull(result.pagination.postId)
+            assertNull(result.posts.last().rateBlock.score)
+            assertFalse(result.posts.last().permissions.canReply)
+            assertEquals("READ_OWNER_FIRST <strong>formatted</strong>", result.posts.first().contentHtml)
+            assertEquals("2026-12-02 20:09:30", result.posts.first().timeCreate.text)
+            assertEquals(1796213370L, result.posts.first().timeCreate.epoch)
             assertFalse(result.posts.last().contentVisible)
-            assertEquals("password_locked", result.posts.last().contentState)
+            assertEquals(ContentState.PasswordLocked, result.posts.last().contentState)
 
-            assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(ThreadId(0)) }
-            assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(threadId, page = 0) }
+            assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(ReaderQuery(ThreadId(0))) }
+            assertFailsWith<IllegalArgumentException> { client.forum.viewthread.read(ReaderQuery(threadId, page = 0)) }
             assertEquals(0, requests.size)
         }
     }
@@ -89,8 +97,8 @@ class AppSessionAndNovelReaderTest {
         ))
         val body = JsonObject(envelope + ("data" to reversed)).toString()
         withServer({ body }) { client, requests ->
-            val result = assertIs<YamiboResult.Success<ViewThreadResponse>>(
-                client.forum.viewthread.read(ThreadId(184), reverse = true),
+            val result = assertIs<YamiboResult.Success<ThreadPage>>(
+                client.forum.viewthread.read(ReaderQuery(ThreadId(184), reverse = true)),
             ).value
             val parameters = mapOf(
                 "mod" to listOf("viewthread"), "mode" to listOf("read"), "tid" to listOf("184"),

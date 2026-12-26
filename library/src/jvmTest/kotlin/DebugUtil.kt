@@ -19,6 +19,9 @@ internal fun <T> debugLog(label: String, result: YamiboResult<T>) {
             println()
             println(toKotlinCode(result.value))
         }
+        is YamiboResult.ApiFailure -> {
+            println("[API ${result.statusCode}] ${result.code}: ${result.reason}")
+        }
         is YamiboResult.Failure -> {
             println("❌ [Failure]")
             result.reason.lines().forEach { println("   $it") }

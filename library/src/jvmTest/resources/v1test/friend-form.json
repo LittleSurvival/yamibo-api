@@ -1,0 +1,60 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "can_submit": true,
+    "friend_groups": [
+      {
+        "groupid": 0,
+        "name": "其他"
+      },
+      {
+        "groupid": 1,
+        "name": "通过本站认识"
+      },
+      {
+        "groupid": 2,
+        "name": "通过活动认识"
+      },
+      {
+        "groupid": 3,
+        "name": "通过朋友认识"
+      },
+      {
+        "groupid": 4,
+        "name": "亲人"
+      },
+      {
+        "groupid": 5,
+        "name": "同事"
+      },
+      {
+        "groupid": 6,
+        "name": "同学"
+      },
+      {
+        "groupid": 7,
+        "name": "不认识"
+      }
+    ],
+    "is_friend": false,
+    "limits": {
+      "current": 0,
+      "maximum": null
+    },
+    "target": {
+      "avatar_url": "http://web/uc_server/avatar.php?uid=3&size=middle",
+      "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=3",
+      "uid": 3,
+      "username": "api_moderator"
+    },
+    "view": "friendform",
+    "viewer": {
+      "groupid": 12,
+      "is_admin": false,
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "api_fixture"
+    }
+  },
+  "success": true
+}

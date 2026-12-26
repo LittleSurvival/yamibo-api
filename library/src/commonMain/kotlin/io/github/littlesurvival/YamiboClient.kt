@@ -3,10 +3,9 @@ package io.github.littlesurvival
 import io.github.littlesurvival.core.FetchResult
 import io.github.littlesurvival.core.ParseResult
 import io.github.littlesurvival.core.YamiboResult
-import io.github.littlesurvival.fetch.network.WafChallengeDetector
-import io.github.littlesurvival.dto.model.Tags
 import io.github.littlesurvival.dto.model.BlogClassSelection
 import io.github.littlesurvival.dto.model.BlogMutationResponse
+import io.github.littlesurvival.dto.model.Tags
 import io.github.littlesurvival.dto.page.AddFavoriteResult
 import io.github.littlesurvival.dto.page.AddFriendPopoutScreen
 import io.github.littlesurvival.dto.page.BlogPage
@@ -33,11 +32,11 @@ import io.github.littlesurvival.dto.page.UserSpaceThreadPage
 import io.github.littlesurvival.dto.page.UserSpaceThreadReplyPage
 import io.github.littlesurvival.dto.page.VotersPopoutScreen
 import io.github.littlesurvival.dto.value.BlogClassId
+import io.github.littlesurvival.dto.value.BlogId
 import io.github.littlesurvival.dto.value.FavoriteId
 import io.github.littlesurvival.dto.value.FormHash
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.Id
-import io.github.littlesurvival.dto.value.BlogId
 import io.github.littlesurvival.dto.value.PollOptionId
 import io.github.littlesurvival.dto.value.PostId
 import io.github.littlesurvival.dto.value.PrivateMessageId
@@ -46,20 +45,15 @@ import io.github.littlesurvival.dto.value.TagId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.dto.value.UserId
 import io.github.littlesurvival.fetch.FetchFactory
-import io.github.littlesurvival.waf.ClientCookieStore
-import io.github.littlesurvival.waf.WafChallengeCoordinator
-import io.github.littlesurvival.waf.WafRecoveryConfig
-import io.github.littlesurvival.waf.WafRecoveryDisposition
-import io.github.littlesurvival.waf.clearPlatformNoxCookie
-import io.github.littlesurvival.waf.currentEpochMillis
+import io.github.littlesurvival.fetch.currentAppPlatform
+import io.github.littlesurvival.fetch.network.WafChallengeDetector
 import io.github.littlesurvival.fetch.post.AddFriendFactory
 import io.github.littlesurvival.fetch.post.BlogCommentPostFactory
 import io.github.littlesurvival.fetch.post.BlogMutationFactory
+import io.github.littlesurvival.fetch.post.CommentPostFactory
 import io.github.littlesurvival.fetch.post.FavoriteFactory
 import io.github.littlesurvival.fetch.post.PrivateMessageFactory
 import io.github.littlesurvival.fetch.post.RateFactory
-import io.github.littlesurvival.parse.RateResultPopoutPageParser
-import io.github.littlesurvival.fetch.post.CommentPostFactory
 import io.github.littlesurvival.fetch.post.SearchFactory
 import io.github.littlesurvival.fetch.post.SignFactory
 import io.github.littlesurvival.fetch.post.VotePollFactory
@@ -72,6 +66,7 @@ import io.github.littlesurvival.parse.HomePageParser
 import io.github.littlesurvival.parse.PrivateMessagePageParser
 import io.github.littlesurvival.parse.ProfilePageParser
 import io.github.littlesurvival.parse.RatePopoutPageParser
+import io.github.littlesurvival.parse.RateResultPopoutPageParser
 import io.github.littlesurvival.parse.SearchPageParser
 import io.github.littlesurvival.parse.SignPageParser
 import io.github.littlesurvival.parse.TagPagParser
@@ -84,13 +79,45 @@ import io.github.littlesurvival.parse.UserSpaceThreadPageParser
 import io.github.littlesurvival.parse.UserSpaceThreadReplyPageParser
 import io.github.littlesurvival.parse.VotersPopoutScreenParser
 import io.github.littlesurvival.parse.util.ParseUtils
+import io.github.littlesurvival.rest.ForumApi
+import io.github.littlesurvival.rest.HomeApi
+import io.github.littlesurvival.rest.MiscApi
+import io.github.littlesurvival.rest.RestTransport
+import io.github.littlesurvival.rest.SearchApi
+import io.github.littlesurvival.rest.favorites.AppFavoritesApi
+import io.github.littlesurvival.waf.ClientCookieStore
+import io.github.littlesurvival.waf.WafChallengeCoordinator
+import io.github.littlesurvival.waf.WafRecoveryConfig
+import io.github.littlesurvival.waf.WafRecoveryDisposition
+import io.github.littlesurvival.waf.clearPlatformNoxCookie
+import io.github.littlesurvival.waf.currentEpochMillis
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 
+/**
+ * Type-safe client for the Discuz REST plugin. Entry points mirror script/mod/selector paths.
+ * The supplied base URL is the plugin's v1 directory, including any forum installation subpath.
+ * Android and iOS identify themselves automatically. JVM tests can supply [appPlatform] explicitly.
+ */
+@OptIn(ExperimentalVersionOverloading::class)
 class YamiboClient(
     val timeoutMillis: Long = 30_000L,
     private val wafRecoveryConfig: WafRecoveryConfig = WafRecoveryConfig(),
+    @IntroducedAt("1.2.0") apiBaseUrl: String = "https://bbs.yamibo.com/source/plugin/yami_restful_api/v1/",
+    @IntroducedAt("1.2.0") appPlatform: AppPlatform? = null,
 ) {
+    enum class AppPlatform(internal val header: String) { ANDROID("android"), IOS("ios") }
+
+    // Browser recovery is deliberately restricted to the Yamibo origin by the platform host.
+    private val recoveryConfig = Url(apiBaseUrl).let { url ->
+        if (url.protocol == URLProtocol.HTTPS && url.host == "bbs.yamibo.com" && url.port == 443) {
+            wafRecoveryConfig
+        } else {
+            wafRecoveryConfig.copy(enabled = false)
+        }
+    }
     internal val cookieStore = ClientCookieStore()
-    internal val wafCoordinator = WafChallengeCoordinator(wafRecoveryConfig, cookieStore)
+    internal val wafCoordinator = WafChallengeCoordinator(recoveryConfig, cookieStore)
 
     /** Fetcher */
     private val mobileFetcher = FetchFactory(
@@ -98,14 +125,16 @@ class YamiboClient(
         timeoutMillis,
         cookieStore,
         wafCoordinator,
-        wafRecoveryConfig,
+        recoveryConfig,
+        origin = Url(apiBaseUrl),
     )
     private val desktopFetcher = FetchFactory(
         FetchFactory.Device.DESKTOP,
         timeoutMillis,
         cookieStore,
         wafCoordinator,
-        wafRecoveryConfig,
+        recoveryConfig,
+        origin = Url(apiBaseUrl),
     )
     private val searchFactory: SearchFactory = SearchFactory(mobileFetcher)
     private val favoriteFactory: FavoriteFactory = FavoriteFactory(mobileFetcher)
@@ -118,7 +147,15 @@ class YamiboClient(
     private val votePollFactory: VotePollFactory = VotePollFactory(mobileFetcher)
     private val signFactory: SignFactory = SignFactory(mobileFetcher)
 
-    /** Initialize Values */
+    private val transport = RestTransport(desktopFetcher, apiBaseUrl, currentAppPlatform ?: appPlatform)
+
+    val forum = ForumApi(transport)
+    val home = HomeApi(transport)
+    val search = SearchApi(transport)
+    val misc = MiscApi(transport)
+
+    val appFavorites = AppFavoritesApi(desktopFetcher, apiBaseUrl)
+
     /**
      * Updates the client's cookie header. Routine calls preserve the client-managed NOX entry.
      * Set [importNox] only for a complete snapshot from a trusted app-owned platform WebView; a

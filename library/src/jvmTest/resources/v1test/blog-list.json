@@ -1,0 +1,55 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "blogs": [
+      {
+        "author": {
+          "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+          "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+          "uid": 2,
+          "username": "api_fixture"
+        },
+        "blogid": 1,
+        "classid": 0,
+        "cover_url": "",
+        "dateline": {
+          "datetime": "2026-8-31 01:37",
+          "timestamp": 0
+        },
+        "is_password_protected": false,
+        "privacy": 0,
+        "replies": 0,
+        "subject": "[fixture] REST API blog",
+        "summary": "REST API fixture blog body.",
+        "url": "http://127.0.0.1:8088/home.php?mod=space&uid=2&do=blog&id=1",
+        "views": 23
+      }
+    ],
+    "classes": [],
+    "order": "latest",
+    "pagination": {
+      "has_more": false,
+      "page": 1,
+      "page_size": 10,
+      "returned": 1,
+      "total": 1,
+      "total_pages": 1
+    },
+    "scope": "mine",
+    "user": {
+      "avatar_url": "http://web/uc_server/avatar.php?uid=2&size=middle",
+      "profile_url": "http://127.0.0.1:8088/home.php?mod=space&uid=2",
+      "uid": 2,
+      "username": "api_fixture"
+    },
+    "view": "userblog",
+    "viewer": {
+      "groupid": 7,
+      "is_admin": false,
+      "is_logged_in": false,
+      "uid": 0,
+      "username": ""
+    }
+  },
+  "success": true
+}

@@ -1,6 +1,7 @@
 package io.github.littlesurvival.core
 
 import io.github.littlesurvival.waf.WafRecoveryDisposition
+import kotlinx.serialization.json.JsonElement
 
 sealed class YamiboResult<out T> {
     abstract fun message(): String
@@ -8,9 +9,40 @@ sealed class YamiboResult<out T> {
     data class Success<T>(val value: T) : YamiboResult<T>() {
         override fun message(): String = value.toString()
     }
-    data class Failure(val reason: String, val exception: Throwable? = null)
-        : YamiboResult<Nothing>() {
+
+    /** REST rejections are also failures so existing exhaustive result handlers keep working. */
+    open class Failure(val reason: String, val exception: Throwable? = null) : YamiboResult<Nothing>() {
         override fun message(): String = reason
+
+        // Preserve the public data-class operations from 1.1.x.
+        operator fun component1(): String = reason
+        operator fun component2(): Throwable? = exception
+        fun copy(reason: String = this.reason, exception: Throwable? = this.exception): Failure =
+            Failure(reason, exception)
+
+        override fun equals(other: Any?): Boolean =
+            other is Failure && this::class == other::class && reason == other.reason && exception == other.exception
+
+        override fun hashCode(): Int = 31 * reason.hashCode() + exception.hashCode()
+        override fun toString(): String = "Failure(reason=$reason, exception=$exception)"
+    }
+
+    /** A structured rejection from the Discuz REST plugin, including unknown future error codes. */
+    class ApiFailure(
+        val statusCode: Int,
+        val code: String,
+        reason: String,
+        val details: JsonElement? = null,
+    ) : Failure(reason) {
+        override fun equals(other: Any?): Boolean =
+            other is ApiFailure && super.equals(other) && statusCode == other.statusCode &&
+                code == other.code && details == other.details
+
+        override fun hashCode(): Int =
+            31 * (31 * (31 * super.hashCode() + statusCode) + code.hashCode()) + details.hashCode()
+
+        override fun toString(): String =
+            "ApiFailure(statusCode=$statusCode, code=$code, reason=$reason, details=$details)"
     }
 
     /** The request was intercepted by an edge WAF and requires browser verification. */

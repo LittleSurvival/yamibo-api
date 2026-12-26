@@ -1,3 +1,10 @@
+# v1.2.0
+
+- Add opt-in REST v1 methods for forum and thread browsing, posting, profiles, messaging, favorites, search, tags and album uploads. Existing HTML methods share the same client session and keep their original behavior.
+- Support ascending and descending order for author-only reading, comic catalogs and comic pages. Android and iOS automatically send the app and platform headers on REST v1 requests.
+- Expose plugin status, code and details through `YamiboResult.ApiFailure`, a subtype of `Failure`. Check it before `Failure` for specific handling. Existing exhaustive result handlers remain valid.
+- Add `client.appFavorites` for sites running the separate `yami_app_favorites` plugin.
+
 # v1.1.30
 
 - Keep pinned replies in website order when Discuz omits their original floor number. These replies have `isPinned = true` and `floor = 0`. Use `pid` for post identity and hide the floor label when the number is unknown.

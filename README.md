@@ -1,19 +1,21 @@
 # yamibo-api
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-blue.svg)](https://kotlinlang.org/docs/multiplatform.html)
-![SDK 2.0.0](https://img.shields.io/badge/SDK-2.0.0-blue.svg)
+![SDK 2.0.1](https://img.shields.io/badge/SDK-2.0.1-blue.svg)
 
 [English](#english-version) | [中文](#traditional-chinese-version) | [REST App Integration Guide · App 整合指南](docs/rest-app-guide.md)
 ---
 <h2 id="english-version"> </h2>
 `yamibo-api` is a Kotlin Multiplatform client for the Yamibo REST plugins. Android, iOS and JVM callers share typed JSON responses and session management.
 
+> **2.0.1 changes the public DTO API.** See the [migration guide](docs/rest-app-guide.md#從-1x-與-200-遷移) before upgrading from 2.0.0.
+
 ### ✨ Features
 * **Kotlin Multiplatform (KMP):** Supports Android, iOS, and JVM out of the box using Ktor.
 * **Coroutines First:** Network calls use suspending functions.
-* **Strongly Typed DTOs:** Get structured `ProfileResponse`, `ViewThreadResponse`, and `ForumDisplayResponse` data. Post bodies remain HTML strings.
+* **Strongly Typed DTOs:** Get structured `ProfilePage`, `ThreadPage`, and `ForumPage` data. Post bodies remain HTML strings.
 * **Errors**  `ApiFailure` carries the HTTP status, plugin code and details. `Failure` covers transport and response decoding errors.
-* **Migration to 2.0**  Replace all `fetch*` calls with typed REST methods. Website scraping, daily check-in and missed-day check-in have been removed. See the [migration table](docs/rest-app-guide.md#從-1x-遷移到-20).
+* **Migration**  Replace all `fetch*` calls with typed REST methods. Website scraping, daily check-in and missed-day check-in have been removed. See the [migration table](docs/rest-app-guide.md#從-1x-與-200-遷移).
 
 ### 🧰 Compatibility
 | Dependency | Supported Version |
@@ -78,20 +80,20 @@ import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.dto.value.FormHash
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.ThreadId
-import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayQuery
-import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
-import io.github.littlesurvival.rest.search.forum.SearchRequest
+import io.github.littlesurvival.dto.query.ForumQuery
+import io.github.littlesurvival.dto.query.ThreadQuery
+import io.github.littlesurvival.dto.payload.SearchPayload
 
 suspend fun loadBoard(client: YamiboClient, id: ForumId) =
-    client.forum.forumdisplay.get(ForumDisplayQuery(id))
+    client.forum.forumdisplay.get(ForumQuery(id))
 
 suspend fun loadThread(client: YamiboClient, id: ThreadId) =
-    client.forum.viewthread.get(ViewThreadQuery(id))
+    client.forum.viewthread.get(ThreadQuery(id))
 
 suspend fun loadOwnProfile(client: YamiboClient) = client.home.space.profile.get()
 
 suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String) =
-    client.search.forum.post(SearchRequest(formHash, query))
+    client.search.forum.post(SearchPayload(formHash, query))
 ```
 
 Search uses the formhash for the current session. Use `client.forum.misc.rate` for ratings and `client.home.spacecp.favorite` for favorites.
@@ -135,12 +137,14 @@ A successful browser check permits one GET retry. A POST is never replayed. Hand
 <br>
 這是一個為 Yamibo 百合會論壇設計的 Kotlin Multiplatform (KMP) 客戶端函式庫。`yamibo-api` 處理網路請求、Cookie 工作階段及 REST JSON 解碼，為 Android、iOS 和 JVM 提供強型別的 Kotlin 資料傳輸物件 (DTO)。
 
+> **2.0.1 有破壞性 DTO 變更。** 從 2.0.0 升級時請先看[遷移指南](docs/rest-app-guide.md#從-1x-與-200-遷移)。
+
 ### ✨ 核心特性
 * **跨平台支援 (KMP)：** 透過 Ktor 網路框架，開箱即支援 Android、iOS 以及 JVM 等不同受眾。
 * **協程優先 (Coroutines First)：** 網路呼叫採用暫停函式 (suspend)。
-* **強型別模型 (Strongly Typed DTOs)：** 提供 `ProfileResponse`、`ViewThreadResponse`、`ForumDisplayResponse` 等結構化資料。貼文正文以 HTML 字串提供。
+* **強型別模型 (Strongly Typed DTOs)：** 提供 `ProfilePage`、`ThreadPage`、`ForumPage` 等結構化資料。貼文正文以 HTML 字串提供。
 * **錯誤處理**　插件拒絕請求時，`ApiFailure` 提供 HTTP 狀態、錯誤碼及詳細資料。連線或 JSON 解碼失敗時回傳 `Failure`。
-* **升級至 2.0**　原本的 `fetch*` 已移除，請依[遷移對照表](docs/rest-app-guide.md#從-1x-遷移到-20)改用 REST 方法。SDK 不再抓取網頁，暫不提供每日簽到與補簽。
+* **遷移方式**　原本的 `fetch*` 已移除，請依[遷移對照表](docs/rest-app-guide.md#從-1x-與-200-遷移)改用 REST 方法。SDK 不再抓取網頁，暫不提供每日簽到與補簽。
 
 ### 🧰 系統兼容性
 | 依賴項目 | 支援版本 |
@@ -205,20 +209,20 @@ import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.dto.value.FormHash
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.ThreadId
-import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayQuery
-import io.github.littlesurvival.rest.forum.viewthread.ViewThreadQuery
-import io.github.littlesurvival.rest.search.forum.SearchRequest
+import io.github.littlesurvival.dto.query.ForumQuery
+import io.github.littlesurvival.dto.query.ThreadQuery
+import io.github.littlesurvival.dto.payload.SearchPayload
 
 suspend fun loadBoard(client: YamiboClient, id: ForumId) =
-    client.forum.forumdisplay.get(ForumDisplayQuery(id))
+    client.forum.forumdisplay.get(ForumQuery(id))
 
 suspend fun loadThread(client: YamiboClient, id: ThreadId) =
-    client.forum.viewthread.get(ViewThreadQuery(id))
+    client.forum.viewthread.get(ThreadQuery(id))
 
 suspend fun loadOwnProfile(client: YamiboClient) = client.home.space.profile.get()
 
 suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String) =
-    client.search.forum.post(SearchRequest(formHash, query))
+    client.search.forum.post(SearchPayload(formHash, query))
 ```
 
 搜尋需要當前工作階段的 formhash。評分使用 `client.forum.misc.rate`，收藏使用 `client.home.spacecp.favorite`。

@@ -1,0 +1,36 @@
+package io.github.littlesurvival.dto.model
+
+import io.github.littlesurvival.dto.value.AttachmentId
+import io.github.littlesurvival.dto.value.PollOptionId
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Poll(
+    val options: List<PollOption>,
+    val multiple: Boolean,
+    @SerialName("max_choices") val maxChoices: Int,
+    @SerialName("voters_count") val votersCount: Int,
+    @SerialName("results_visible") val resultsVisible: Boolean,
+    @SerialName("can_vote") val canVote: Boolean,
+    @SerialName("expiration_timestamp") val expirationTimestamp: Long,
+)
+
+@Serializable
+data class PollOption(
+    @SerialName("polloptionid") val id: PollOptionId,
+    @SerialName("polloption") val nameHtml: String,
+    val votes: Int?,
+    val percent: Double?,
+    val image: PollImage?,
+)
+
+@Serializable
+data class PollImage(
+    val aid: AttachmentId,
+    val filename: String,
+    val width: Int,
+    val height: Int,
+    @SerialName("small_url") val smallUrl: String,
+    @SerialName("large_url") val largeUrl: String,
+)

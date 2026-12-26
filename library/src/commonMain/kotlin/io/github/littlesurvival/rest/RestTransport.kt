@@ -124,7 +124,13 @@ internal class RestTransport(
             if (!response.status.isSuccess() || envelope.error != null || envelope.data == null || envelope.data == JsonNull) {
                 return YamiboResult.Failure("Invalid REST success response (HTTP ${response.status.value})")
             }
-            YamiboResult.Success(json.decodeFromJsonElement(serializer, envelope.data))
+            // JSON tree access and value class validation can throw outside SerializationException.
+            // Keep decoding errors separate from transport failures, which retain their cause.
+            try {
+                YamiboResult.Success(json.decodeFromJsonElement(serializer, envelope.data))
+            } catch (_: IllegalArgumentException) {
+                YamiboResult.Failure("Invalid REST response")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: SerializationException) {

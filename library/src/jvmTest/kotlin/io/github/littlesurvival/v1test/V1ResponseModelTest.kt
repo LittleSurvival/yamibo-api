@@ -75,7 +75,7 @@ class V1ResponseModelTest {
             "content_visible" to JsonPrimitive(false),
             "message" to JsonPrimitive("不可閱讀"),
             "comment_summary" to JsonPrimitive("<i>4.0</i>"),
-            "tags" to json.parseToJsonElement("""[{"tagid":4294967295,"tagname":"作品"}]"""),
+            "tags" to json.parseToJsonElement("""[{"tagid":654321,"tagname":"作品"}]"""),
         ))
         val page = json.decodeFromJsonElement(threadPageSerializer, JsonObject(document + ("posts" to JsonArray(listOf(changed)))))
         val post = page.posts.single()
@@ -86,7 +86,7 @@ class V1ResponseModelTest {
         assertEquals(ContentState("new_restriction"), post.contentState)
         assertEquals("不可閱讀", post.contentHtml)
         assertEquals("<i>4.0</i>", post.commentSummaryHtml)
-        assertEquals(TagId(4294967295L), post.tags.value.single().id)
+        assertEquals(TagId(654321), post.tags.value.single().id)
         assertEquals("+1", post.rateBlock.totals.single().scoreText)
         assertTrue(post.permissions.canRate)
         assertEquals(page, Json.decodeFromString<ThreadPage>(Json.encodeToString(page)))
@@ -134,28 +134,28 @@ class V1ResponseModelTest {
         val posts = JsonArray(listOf(first, reply(42, 0, true), reply(27, 16, true), reply(4, 2, false)))
         val response = json.decodeFromJsonElement(threadPageSerializer, JsonObject(thread + ("posts" to posts)))
         val replies = response.posts.drop(1)
-        assertEquals(listOf(42L, 27L, 4L), replies.map { it.pid.value })
+        assertEquals(listOf(42, 27, 4), replies.map { it.pid.value })
         assertEquals(listOf(0, 16, 2), replies.map { it.number })
         assertEquals(listOf(true, true, false), replies.map { it.isPinned })
     }
 
     @Test
-    fun unsignedAttachmentIdsAndRestrictedDownloadLinksSurviveDecoding() {
+    fun attachmentIdsLargeFileSizesAndRestrictedDownloadLinksSurviveDecoding() {
         val data = data("viewthread")
         val post = data.getValue("posts").jsonArray.first().jsonObject
         val attachment = json.parseToJsonElement("""{
-            "aid":4294967295,"filename":"測試.png","filesize":4294967296,"description":"附件","dateline":"2026-11-17","downloads":0,
+            "aid":654321,"filename":"測試.png","filesize":4294967296,"description":"附件","dateline":"2026-11-17","downloads":0,
             "is_image":true,"can_download":false,"download_url":"","source_url":"","thumbnail_url":"",
-            "api_download_url":"/v1/forum.php?mod=attachment&aid=4294967295","api_source_url":"","api_thumbnail_url":""
+            "api_download_url":"/v1/forum.php?mod=attachment&aid=654321","api_source_url":"","api_thumbnail_url":""
         }""")
         val changedPost = JsonObject(post + mapOf(
             "attachments" to JsonArray(listOf(attachment)),
-            "image_ids" to JsonArray(listOf(JsonPrimitive(4294967295L))),
-            "attachment_ids" to JsonArray(listOf(JsonPrimitive(4294967295L))),
+            "image_ids" to JsonArray(listOf(JsonPrimitive(654321))),
+            "attachment_ids" to JsonArray(listOf(JsonPrimitive(654321))),
         ))
         val response = json.decodeFromJsonElement(threadPageSerializer, JsonObject(data + ("posts" to JsonArray(listOf(changedPost)))))
         val decoded = response.posts.single().attachments.single()
-        assertEquals(AttachmentId(4294967295L), decoded.aid)
+        assertEquals(AttachmentId(654321), decoded.aid)
         assertEquals(4294967296L, decoded.fileSize)
         assertFalse(decoded.canDownload)
         assertEquals("", decoded.downloadUrl)

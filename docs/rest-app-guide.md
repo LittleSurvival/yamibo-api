@@ -15,7 +15,7 @@
 
 以讀帖為例，`client.forum.viewthread.get(ThreadQuery(tid))` 成功時取得 `ThreadPage`。讀取 `page.thread.title`、`post.author.name`、`post.timeCreate.text` 和 `post.permissions.canReply`。顯示正文前檢查 `post.contentVisible` 和 `post.contentState`，受限內容的 `contentHtml` 可能只有提示。頁面 DTO 可序列化供本機快取，插件原始 JSON 由 SDK 內部解碼。升級時請更新舊快取格式。
 
-`UserId`、`ForumId`、`ThreadId`、`PostId`、`TagId`、`PrivateMessageId` 的 `value` 為 `Long`，可直接用 `Int` 建構。勿把回應 ID 縮成 `Int`。版面、搜尋和個人空間共用 `ThreadSummary`。版面附加資訊在 `listing`，分頁請用 `pagination` 的實際頁碼、可讀頁數及 `hasMore`。網站重設頁碼時 `requestedPage` 和 `page` 可以不同。總筆數未知時保留 `null`。
+論壇數字 ID 沿用 1.x 的 `Int`，例如 `ThreadId(654321)`。時間戳與檔案大小保留 `Long`。版面、搜尋和個人空間共用 `ThreadSummary`。版面附加資訊在 `listing`，分頁請用 `pagination` 的實際頁碼、可讀頁數及 `hasMore`。網站重設頁碼時 `requestedPage` 和 `page` 可以不同。總筆數未知時保留 `null`。
 
 ## 從 1.x 與 2.0.0 遷移
 

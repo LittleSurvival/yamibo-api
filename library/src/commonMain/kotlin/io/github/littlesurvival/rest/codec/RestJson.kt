@@ -11,7 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.intOrNull
 
 /** Transform flat Discuz records at the wire boundary. DTO serializers remain usable for app storage. */
 internal fun <T : Any> KSerializer<T>.mapping(
@@ -57,7 +57,7 @@ internal fun JsonObject.time(text: String = "dateline", epoch: String = "timesta
     }
 
 internal fun MutableMap<String, JsonElement>.nullIfZero(key: String) {
-    if (get(key)?.jsonPrimitive?.longOrNull == 0L) put(key, JsonNull)
+    if (get(key)?.jsonPrimitive?.intOrNull == 0) put(key, JsonNull)
 }
 
 internal fun JsonObject.fields(vararg keys: String): JsonObject = buildJsonObject {

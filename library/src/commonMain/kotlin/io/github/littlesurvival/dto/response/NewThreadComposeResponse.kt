@@ -1,18 +1,18 @@
-package io.github.littlesurvival.rest.forum.post.newthread
+package io.github.littlesurvival.dto.response
 
+import io.github.littlesurvival.dto.model.PostAttachments
+import io.github.littlesurvival.dto.model.PostCaptcha
+import io.github.littlesurvival.dto.model.PostEditor
+import io.github.littlesurvival.dto.model.Viewer
 import io.github.littlesurvival.dto.value.FormHash
 import io.github.littlesurvival.dto.value.ForumFilterTypeId
 import io.github.littlesurvival.dto.value.ForumId
-import io.github.littlesurvival.rest.forum.post.PostAttachments
-import io.github.littlesurvival.rest.forum.post.PostCaptcha
-import io.github.littlesurvival.rest.forum.post.PostEditor
-import io.github.littlesurvival.rest.model.RestViewer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class NewThreadComposeResponse(
-    val viewer: RestViewer,
+    val viewer: Viewer,
     val forum: ComposeForum,
     val special: Int,
     val modes: ThreadModes,

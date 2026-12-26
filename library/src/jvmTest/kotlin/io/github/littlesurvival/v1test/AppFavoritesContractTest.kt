@@ -1,8 +1,30 @@
 package io.github.littlesurvival.v1test
 
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.model.ShelfItem
+import io.github.littlesurvival.dto.model.ShelfPlacement
+import io.github.littlesurvival.dto.page.ShelfPage
+import io.github.littlesurvival.dto.payload.ShelfBatch
+import io.github.littlesurvival.dto.payload.ShelfCardPayload
+import io.github.littlesurvival.dto.payload.ShelfContainerKind
+import io.github.littlesurvival.dto.payload.ShelfMutationPayload
+import io.github.littlesurvival.dto.payload.ShelfOperation
+import io.github.littlesurvival.dto.payload.ShelfRefreshPayload
+import io.github.littlesurvival.dto.payload.ShelfResetPayload
+import io.github.littlesurvival.dto.payload.ShelfTarget
+import io.github.littlesurvival.dto.payload.ShelfUpdate
+import io.github.littlesurvival.dto.query.ShelfChangesQuery
+import io.github.littlesurvival.dto.response.ShelfReceipt
+import io.github.littlesurvival.dto.response.ShelfRefreshResponse
+import io.github.littlesurvival.dto.value.FavoriteIds
+import io.github.littlesurvival.dto.value.FormHash
+import io.github.littlesurvival.dto.value.ForumId
+import io.github.littlesurvival.dto.value.TagId
+import io.github.littlesurvival.dto.value.ThreadId
+import io.github.littlesurvival.dto.value.UserId
 import io.github.littlesurvival.fetch.FetchFactory
-import io.github.littlesurvival.rest.favorites.*
+import io.github.littlesurvival.rest.codec.encodeBatch
+import io.github.littlesurvival.rest.favorites.AppFavoritesApi
 import io.github.littlesurvival.waf.ClientCookieStore
 import io.github.littlesurvival.waf.WafRecoveryConfig
 import io.ktor.client.HttpClient
@@ -12,20 +34,47 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.*
 import io.ktor.http.content.OutgoingContent
+import kotlin.test.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
-import kotlin.test.*
 
 class AppFavoritesContractTest {
     @Test
+    fun batchPreservesLargeIdsAndSeparatesItemPlacementFromEditableCardData() {
+        val tid = ThreadId(4294967295L)
+        val novel = ShelfTarget.Novel(tid, null, ShelfCardPayload("長篇", ForumId(49), null))
+        val manga = ShelfTarget.Manga(TagId(8), "漫畫")
+        val location = ShelfPlacement(1796000000000L, 1796000000010L, listOf(default))
+        val batch = ShelfBatch(UserId(5), "ep", "a".repeat(32), "1", "0", listOf(
+            ShelfOperation.CreateItem(novel, location),
+            ShelfOperation.EditCard(novel.id, fid = ShelfUpdate(null)),
+            ShelfOperation.CreateItem(manga, location),
+            ShelfOperation.PlaceItem(manga.id, listOf(default), location.favoriteAtMs),
+            ShelfOperation.MoveContainer("b".repeat(32), ShelfContainerKind.Collection, null),
+        ))
+        val ops = Json.parseToJsonElement(encodeBatch(batch)).jsonObject.getValue("ops").jsonArray
+        val created = ops[0].jsonObject
+        assertEquals(JsonPrimitive("novel/4294967295/0"), created["id"])
+        assertEquals(JsonPrimitive(tid.value), created["tid"])
+        assertEquals(JsonNull, created["author_id"])
+        assertEquals(JsonPrimitive(location.createdAtMs), created["created_at_ms"])
+        val edited = ops[1].jsonObject
+        assertEquals(setOf("op", "id", "fid"), edited.keys)
+        assertEquals(JsonNull, edited["fid"])
+        assertEquals(JsonPrimitive("tag/8"), ops[2].jsonObject["id"])
+        assertEquals(setOf("op", "id", "container_ids", "favorite_at_ms"), ops[3].jsonObject.keys)
+        assertEquals(JsonNull, ops[4].jsonObject["before_id"])
+    }
+
+    @Test
     fun rssIdentityUsesNormalizedUtf8AndForumScope() {
         assertEquals("rss/23d3af82fb8e9b925b4346352580725ceacac6796913977486d0db9867152783",
-            FavoriteIds.rss(" 少女  漫畫 ", 49))
+            FavoriteIds.rss(" 少女  漫畫 ", ForumId(49)))
         val query = "\u3000AbC\t\n\u0085少女\u00a0"
         assertEquals("rss/08cdd9669e8a08a615590acb4f5985d84345da9a8d7fee08039a477a7ce00f8e",
             FavoriteIds.rss(query, null))
         assertEquals("rss/218f55430554c13d21236b8c3d5086c0e1bb1901dfd9be991350f1e861e048dd",
-            FavoriteIds.rss(query, 49))
+            FavoriteIds.rss(query, ForumId(49)))
     }
 
     @Test
@@ -44,16 +93,16 @@ class AppFavoritesContractTest {
             success(page("""{"id":"tag/1","deleted":true}""", "null"))
         }
     }) {
-        val first = assertIs<YamiboResult.Success<FavoritePage>>(changes("ep", "0", 1)).value
-        val card = first.items.single()
-        assertEquals(812L, card.tid)
-        assertEquals(49L, card.fid)
-        assertEquals("春日", card.name)
-        assertEquals("https://img.example/a.jpg", card.cover)
-        assertEquals(listOf(default), card.container_ids)
-        val last = assertIs<YamiboResult.Success<FavoritePage>>(changes("ep", "0", 1, first.next_page_token)).value
-        assertEquals(FavoriteItem("tag/1", deleted = true), last.items.single())
-        assertNull(last.next_page_token)
+        val first = assertIs<YamiboResult.Success<ShelfPage>>(changes(ShelfChangesQuery.Since("ep", "0", 1))).value
+        val card = assertIs<ShelfItem.Thread>(first.items.single())
+        assertEquals(ThreadId(812), card.tid)
+        assertEquals(ForumId(49), card.card.fid)
+        assertEquals("春日", card.card.name)
+        assertEquals("https://img.example/a.jpg", card.card.cover)
+        assertEquals(listOf(default), card.placement.containerIds)
+        val last = assertIs<YamiboResult.Success<ShelfPage>>(changes(ShelfChangesQuery.Next(assertNotNull(first.nextPageToken)))).value
+        assertEquals(ShelfItem.Deleted("tag/1"), last.items.single())
+        assertNull(last.nextPageToken)
     }
 
     @Test
@@ -64,7 +113,9 @@ class AppFavoritesContractTest {
             put("name", "百合 + & = 😀")
             put("cover", JsonNull)
         }
-        val batch = FavoriteBatch(5, "ep", "a".repeat(32), "1", "0", listOf(op)).encode() + "  \n"
+        val batch = encodeBatch(ShelfBatch(UserId(5), "ep", "a".repeat(32), "1", "0", listOf(
+            ShelfOperation.EditCard("thread/812", name = "百合 + & = 😀", cover = ShelfUpdate(null)),
+        ))) + "  \n"
         val document = Json.parseToJsonElement(batch).jsonObject
         assertEquals(JsonPrimitive(5), document["expected_uid"])
         assertEquals(JsonPrimitive("1"), document["seq"])
@@ -82,8 +133,8 @@ class AppFavoritesContractTest {
             assertContentEquals(batch.encodeToByteArray(), fields["batch"]!!.encodeToByteArray())
             success("""{"uid":5,"epoch":"ep","device_id":"${"a".repeat(32)}","seq":"1","committed_rev":"1"}""")
         }) {
-            val first = assertIs<YamiboResult.Success<FavoriteReceipt>>(mutate("old", batch))
-            assertEquals(first, mutate("new", batch))
+            val first = assertIs<YamiboResult.Success<ShelfReceipt>>(mutate(ShelfMutationPayload(FormHash("old"), batch)))
+            assertEquals(first, mutate(ShelfMutationPayload(FormHash("new"), batch)))
         }
         assertEquals(listOf("old", "new"), hashes)
     }
@@ -101,7 +152,7 @@ class AppFavoritesContractTest {
             assertEquals("hash", form["formhash"])
             HttpStatusCode.TooManyRequests to """{"success":false,"api_version":"1.0","error":{"code":"reset_rate_limited","message":"稍後重試","details":{"retry_after":17}}}"""
         }) {
-            val error = assertIs<YamiboResult.ApiFailure>(reset("hash", 5, "ep", "7"))
+            val error = assertIs<YamiboResult.ApiFailure>(reset(ShelfResetPayload(FormHash("hash"), UserId(5), "ep", "7")))
             assertEquals(429, error.statusCode)
             assertEquals("reset_rate_limited", error.code)
             assertEquals(JsonPrimitive(17), error.details?.jsonObject?.get("retry_after"))
@@ -127,13 +178,13 @@ class AppFavoritesContractTest {
             success("""{"uid":5,"epoch":"ep","committed_rev":"8","checked":1,"updated":0,"skipped":0,"next_tid":null}""")
         }
     }) {
-        val first = assertIs<YamiboResult.Success<FavoriteRefresh>>(refresh("hash", 5, "ep", "7")).value
+        val first = assertIs<YamiboResult.Success<ShelfRefreshResponse>>(refresh(ShelfRefreshPayload(FormHash("hash"), UserId(5), "ep", "7"))).value
         assertEquals(1, first.skipped)
-        val last = assertIs<YamiboResult.Success<FavoriteRefresh>>(
-            refresh("hash", 5, "ep", first.committed_rev, first.next_tid)
+        val last = assertIs<YamiboResult.Success<ShelfRefreshResponse>>(
+            refresh(ShelfRefreshPayload(FormHash("hash"), UserId(5), "ep", first.committedRev, first.nextTid))
         ).value
-        assertNull(last.next_tid)
-        assertEquals(first.committed_rev, last.committed_rev)
+        assertNull(last.nextTid)
+        assertEquals(first.committedRev, last.committedRev)
     }
 
     private val default = "0".repeat(32)

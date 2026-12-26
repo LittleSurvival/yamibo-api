@@ -30,9 +30,9 @@ import org.junit.Assume.assumeTrue
 class AppFavoritesDiscuzTest {
     @Test
     fun memberRoundTrip(): Unit = runBlocking {
-        val uid = System.getenv("YAMIBO_SHELF_TEST_UID")?.toLongOrNull()?.let { UserId(it) }
+        val uid = System.getenv("YAMIBO_SHELF_TEST_UID")?.toIntOrNull()?.let { UserId(it) }
         val cookie = System.getenv("YAMIBO_SHELF_TEST_COOKIE")
-        val tid = System.getenv("YAMIBO_SHELF_TEST_TID")?.toLongOrNull()
+        val tid = System.getenv("YAMIBO_SHELF_TEST_TID")?.toIntOrNull()
         val port = System.getenv("YAMIBO_SHELF_TEST_PORT")?.toIntOrNull() ?: 8188
         assumeTrue("Requires a disposable Discuz fixture", uid != null && tid != null && !cookie.isNullOrBlank())
         requireNotNull(uid)

@@ -17,7 +17,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 
 internal val profilePageSerializer = ProfilePage.serializer().mapping {
     edit { put("profile", required("user")) }
@@ -46,13 +45,13 @@ internal val favoritePageSerializer = FavoritePage.serializer().mapping {
 }
 
 internal fun favoriteTarget(type: JsonElement, id: JsonElement): JsonObject {
-    val number = id.jsonPrimitive.long
+    val number = id.jsonPrimitive.int
     val target = when (val name = type.jsonPrimitive.content) {
         "tid", "thread" -> FavoriteTarget.Thread(ThreadId(number))
         "fid", "forum" -> FavoriteTarget.Forum(ForumId(number))
         "gid", "group" -> FavoriteTarget.Group(ForumId(number))
-        "blogid", "blog" -> FavoriteTarget.Blog(BlogId(id.jsonPrimitive.int))
-        "albumid", "album" -> FavoriteTarget.Album(AlbumId(id.jsonPrimitive.int))
+        "blogid", "blog" -> FavoriteTarget.Blog(BlogId(number))
+        "albumid", "album" -> FavoriteTarget.Album(AlbumId(number))
         else -> FavoriteTarget.Other(name, number)
     }
     return Json.encodeToJsonElement(FavoriteTarget.serializer(), target).jsonObject

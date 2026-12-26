@@ -14,9 +14,9 @@ internal fun ParametersBuilder.page(page: Int) {
     append("page", page.toString())
 }
 
-internal fun ParametersBuilder.id(key: String, value: Number?) {
+internal fun ParametersBuilder.id(key: String, value: Int?) {
     value?.let {
-        require(it.toLong() > 0) { "$key must be positive" }
+        require(it > 0) { "$key must be positive" }
         append(key, it.toString())
     }
 }

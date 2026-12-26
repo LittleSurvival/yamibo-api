@@ -1,7 +1,7 @@
 # v2.0.1
 
 - **Breaking API change from 2.0.0.** Move public REST types into `dto.value`, `dto.model`, `dto.page`, `dto.query`, `dto.payload` and `dto.response`. Update imports and method signatures, rebuild callers and migrate cached DTOs. See the [migration guide](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.1/docs/rest-app-guide.md).
-- Share users, thread summaries, posts, permissions and time values across screens. Preserve original post positions, display numbers, server pagination, restricted content and missing totals. Use 64-bit IDs for users, forums, threads, posts, tags and private messages.
+- Share users, thread summaries, posts, permissions and time values across screens. Preserve original post positions, display numbers, server pagination, restricted content and missing totals. Keep numeric forum identifiers as Kotlin `Int` values.
 - Separate URL parameters from form fields and expose operation-specific results for replies, new threads, votes, ratings, favorites, messages, blogs and uploads. Keep reply targets distinct from newly created message IDs.
 - Keep native Discuz favorites on REST. Sites with the optional shelf plugin can use typed batch operations, continuation tokens and exact retries.
 - Support long-post sections, debate filters, archives and rush checks on regular thread reads. Author-only and comic readers share `ReaderQuery`.

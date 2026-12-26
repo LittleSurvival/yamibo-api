@@ -28,5 +28,5 @@ sealed interface FavoriteTarget {
     @Serializable data class Group(val id: ForumId) : FavoriteTarget
     @Serializable data class Blog(val id: BlogId) : FavoriteTarget
     @Serializable data class Album(val id: AlbumId) : FavoriteTarget
-    @Serializable data class Other(val typeName: String, val id: Long) : FavoriteTarget
+    @Serializable data class Other(val typeName: String, val id: Int) : FavoriteTarget
 }

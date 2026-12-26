@@ -40,8 +40,8 @@ import kotlinx.serialization.json.*
 
 class AppFavoritesContractTest {
     @Test
-    fun batchPreservesLargeIdsAndSeparatesItemPlacementFromEditableCardData() {
-        val tid = ThreadId(4294967295L)
+    fun batchPreservesItemIdsAndSeparatesPlacementFromEditableCardData() {
+        val tid = ThreadId(654321)
         val novel = ShelfTarget.Novel(tid, null, ShelfCardPayload("長篇", ForumId(49), null))
         val manga = ShelfTarget.Manga(TagId(8), "漫畫")
         val location = ShelfPlacement(1796000000000L, 1796000000010L, listOf(default))
@@ -54,7 +54,7 @@ class AppFavoritesContractTest {
         ))
         val ops = Json.parseToJsonElement(encodeBatch(batch)).jsonObject.getValue("ops").jsonArray
         val created = ops[0].jsonObject
-        assertEquals(JsonPrimitive("novel/4294967295/0"), created["id"])
+        assertEquals(JsonPrimitive("novel/654321/0"), created["id"])
         assertEquals(JsonPrimitive(tid.value), created["tid"])
         assertEquals(JsonNull, created["author_id"])
         assertEquals(JsonPrimitive(location.createdAtMs), created["created_at_ms"])

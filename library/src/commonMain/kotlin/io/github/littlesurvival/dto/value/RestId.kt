@@ -10,7 +10,7 @@ value class CreditId(val value: Int) {
     init { require(value in 1..8) }
 }
 
-/** Attachment IDs use the server's unsigned 32-bit range. */
+/** Forum attachment identifier (aid). */
 @Serializable
 @JvmInline
-value class AttachmentId(val value: Long) : Id
+value class AttachmentId(val value: Int) : Id

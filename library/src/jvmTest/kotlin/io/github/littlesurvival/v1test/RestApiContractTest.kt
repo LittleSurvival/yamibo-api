@@ -128,7 +128,7 @@ class RestApiContractTest {
         val hash = FormHash("test")
         fixture { request ->
             val data = when (request.url.parameters["ac"]) {
-                "pm" -> """{"operation":"send_private_message","identifiers":{"touid":5,"pmid":6},"values":{"pmid":"4294967295","succeed":1}}"""
+                "pm" -> """{"operation":"send_private_message","identifiers":{"touid":5,"pmid":6},"values":{"pmid":"654321","succeed":1}}"""
                 else -> if (request.url.parameters["op"] == "delete") {
                     """{"operation":"favorite","identifiers":{"favid":18,"type":"all"},"values":{"id":"3"}}"""
                 } else {
@@ -147,7 +147,7 @@ class RestApiContractTest {
                 SendPrivateMessageQuery(UserId(5), PrivateMessageId(6)), SendPrivateMessagePayload(hash, "hello"),
             )).value
             assertEquals(PrivateMessageId(6), sent.replyTo)
-            assertEquals(PrivateMessageId(4294967295L), sent.messageId)
+            assertEquals(PrivateMessageId(654321), sent.messageId)
             val target = FavoriteTarget.Thread(ThreadId(3))
             val added = assertIs<YamiboResult.Success<FavoriteResponse>>(
                 cp.favorite.post(AddFavoriteQuery(target), FavoritePayload(hash))
@@ -412,7 +412,7 @@ class RestApiContractTest {
             "thread":{"fid":1,"tid":2,"subject":"test","url":"forum.php?mod=viewthread&tid=2"},
             "limits":{"min_post":1,"max_post":1000},
             "editor":{"allowbbcode":true,"allowsmilies":true,"allowimgcode":true,"allowhtml":false},
-            "attachments":{"allowed":true,"files_allowed":true,"images_allowed":true,"extensions":["png"],"max_size":1024,"max_count":2,"upload_supported":false,"unused":[{"aid":4294967295,"filename":"test.png","ext":"png","filesize":100,"is_image":true}]},
+            "attachments":{"allowed":true,"files_allowed":true,"images_allowed":true,"extensions":["png"],"max_size":1024,"max_count":2,"upload_supported":false,"unused":[{"aid":654321,"filename":"test.png","ext":"png","filesize":100,"is_image":true}]},
             "captcha":{"seccode":true,"secqaa":true,"seccodehash":"code","secqaahash":"question","seccode_url":"misc.php?mod=seccode","secqaa_question":"1+1?"},
             "quote":{"pid":3,"bbcode":"[quote]test[/quote]","html":"<blockquote>test</blockquote>","author":"test"},
             "formhash":"explicit-hash"
@@ -436,7 +436,7 @@ class RestApiContractTest {
             assertEquals(FormHash("explicit-hash"), result.value.formHash)
             assertEquals(PostId(3), result.value.quote?.pid)
             assertTrue(result.value.captcha.requiresCaptcha && result.value.captcha.requiresQuestion)
-            assertEquals(AttachmentId(4294967295L), result.value.attachments.unused.single().aid)
+            assertEquals(AttachmentId(654321), result.value.attachments.unused.single().aid)
             val posted = result.flatMapSuccess { compose -> endpoint.post(query, ReplyPayload(compose.formHash, "reply")) }
             val response = assertIs<YamiboResult.Success<ReplyResponse>>(posted).value
             assertEquals(query.threadId, response.threadId)

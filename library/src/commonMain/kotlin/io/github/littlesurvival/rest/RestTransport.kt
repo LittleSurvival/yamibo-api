@@ -3,8 +3,6 @@ package io.github.littlesurvival.rest
 import io.github.littlesurvival.YamiboClient.AppPlatform
 import io.github.littlesurvival.core.YamiboResult
 import io.github.littlesurvival.fetch.FetchFactory
-import io.github.littlesurvival.fetch.ReplayPolicy
-import io.github.littlesurvival.fetch.network.WafChallengeDetector
 import io.github.littlesurvival.waf.WafRecoveryDisposition
 import io.ktor.client.request.accept
 import io.ktor.client.request.forms.FormDataContent
@@ -83,12 +81,7 @@ internal class RestTransport(
             parameters.appendAll(query)
         }.buildString()
         return try {
-            val response = fetcher.performBuffered(
-                method = method,
-                url = url,
-                replayPolicy = if (method == HttpMethod.Get) ReplayPolicy.SAFE_ONCE else ReplayPolicy.NEVER,
-                noRedirect = true,
-            ) {
+            val response = fetcher.performBuffered(method, url) {
                 accept(ContentType.Application.Json)
                 if (appPlatform != null) {
                     headers["Yamibo-Client"] = "app"
@@ -96,7 +89,7 @@ internal class RestTransport(
                 }
                 body?.let { setBody(it) }
             }
-            if (WafChallengeDetector.detect(response.toHttpError(url)) != null) {
+            if (response.challenge != null) {
                 return YamiboResult.WafChallenge(
                     response.status.value,
                     url,

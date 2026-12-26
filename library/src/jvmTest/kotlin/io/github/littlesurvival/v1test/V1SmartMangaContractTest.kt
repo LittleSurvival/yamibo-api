@@ -18,6 +18,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.Url
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
@@ -131,8 +132,8 @@ class V1SmartMangaContractTest {
             followRedirects = false
         }
         val fetcher = FetchFactory(
-            FetchFactory.Device.DESKTOP, 2_000L, ClientCookieStore(), null,
-            WafRecoveryConfig(enabled = false), client, client,
+            2_000L, ClientCookieStore(), null,
+            WafRecoveryConfig(enabled = false), Url("https://forum.example/"), client, client,
         )
         try {
             use(ForumApi(RestTransport(fetcher, "https://forum.example/bbs/source/plugin/yami_restful_api/v1")))

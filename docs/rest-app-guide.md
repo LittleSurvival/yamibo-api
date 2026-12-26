@@ -1,12 +1,38 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁適用於 `io.github.littlesurvival:yamibo-api:1.2.0`，搭配 [App 專用 REST 插件 0.0.6](https://github.com/Yamibo300/yamibo-dicuz-plugins/releases/tag/yami_restful_api-app-only-v0.0.6)。除獨立書架外，以下 URL 都相對於站點的 `/source/plugin/yami_restful_api/v1/`。範例在協程內呼叫，使用同一個已設定登入 Cookie 的 `YamiboClient`。
+本頁適用於 `io.github.littlesurvival:yamibo-api:2.0.0`，搭配 [App 專用 REST 插件 0.0.6](https://github.com/Yamibo300/yamibo-dicuz-plugins/releases/tag/yami_restful_api-app-only-v0.0.6)。除獨立書架外，以下 URL 都相對於站點的 `/source/plugin/yami_restful_api/v1/`。範例在協程內呼叫，使用同一個已設定登入 Cookie 的 `YamiboClient`。
 
-升級 SDK 後，原有 HTML 方法仍走原本的路徑。可以逐項改用 REST。原本的 `is YamiboResult.Failure` 會接住插件拒絕的結果。需要辨識錯誤碼時，請把 `is YamiboResult.ApiFailure` 放在它前面。獨立書架需另行部署 `yami_app_favorites`。
+## 從 1.x 遷移到 2.0
+
+2.0 只提供插件的 JSON API。請把所有 `fetch*` 與舊 `votePoll` 呼叫改成下表的 REST 方法，並改用各方法的回應模型。站點缺少插件或誤回網頁時，SDK 不會改抓 HTML。表格中的 `fid`、`tid`、`pid`、`uid` 等均為 `dto.value` 的識別碼型別。
+
+| 1.x 方法 | 2.0 用法 |
+|---|---|
+| `fetchHomePage` | `client.forum.index.get()` |
+| `fetchForumById`、`fetchConstantForum` | `client.forum.forumdisplay.get(ForumDisplayQuery(fid))`。版面常數可取 `YamiboForum.SEA.forumId`。 |
+| `fetchThreadById`、`fetchExtractTagsInThreadById` | `client.forum.viewthread.get(ViewThreadQuery(tid))`。標籤在 `thread.tags`。 |
+| `fetchFindPost` | `client.forum.redirect.findpost.get(FindPostQuery(pid, tid))` |
+| `fetchTagPageById` | `client.misc.tag.get(TagQuery(tagId))` |
+| `fetchSearch`、`fetchSearchById` | `client.search.forum.post(SearchRequest(hash, query))`、`client.search.forum.get(searchId, page)` |
+| `fetchProfileInfo` | `client.home.space.profile.get(uid)`。省略 UID 查自己。 |
+| `fetchUserSpaceThreads`、`fetchUserSpaceThreadReplies` | `client.home.space.thread.get(uid)`、`client.home.space.thread.get(uid, SpaceThreadType.Reply)` |
+| `fetchUserSpaceMyBlogs`、`fetchUserSpaceFriendBlogs`、`fetchUserSpaceViewAllBlogs` | `client.home.space.blog.get(BlogListQuery(view = BlogView.Mine))`，也可用 `Friends` 或 `All`。 |
+| `fetchBlogPage` | `client.home.space.blog.get(BlogDetailQuery(blogId))` |
+| `fetchAddPrivtaeBlog`、`fetchUpdateBlog`、`fetchDeleteBlog` | `client.home.spacecp.blog.post(...)`，依操作分別使用建立、編輯、刪除的請求型別。 |
+| `fetchBlogComment`、`fetchCommentPost` | 日誌留言用 `client.home.spacecp.comment.post(...)`，樓層點評用 `client.forum.post.reply.post(PostCommentQuery(tid, pid), request)`。 |
+| `fetchUserSpaceFriends`、`fetchAddFriendPopoutScreen`、`fetchAddFriend` | `client.home.space.friend.get()`、`client.home.spacecp.friend.get(uid)`、`client.home.spacecp.friend.post(uid, request)` |
+| `fetchUserSpaceNotices` | `client.home.space.notice.get(page)` |
+| `fetchUserSpacePrivateMessages`、`fetchPrivateMessagePage`、`fetchSendPrivateMessage` | `client.home.space.pm.get()`、`client.home.space.pm.get(uid)`、`client.home.spacecp.pm.post(...)` |
+| `fetchFavoritePage`、`fetchAddFavorite`、`fetchRemoveFavorite` | 原站收藏用 `client.home.space.favorite.get(FavoriteType.Thread)` 和 `client.home.spacecp.favorite.post(...)`。獨立書架另需部署 `yami_app_favorites`。 |
+| `fetchRatePopoutPage`、`fetchRatePost`、`fetchRateResultPopoutPage` | `client.forum.misc.rate.get(RateQuery(tid, pid))`、`client.forum.misc.rate.post(...)`、`client.forum.misc.viewratings.get(RateQuery(tid, pid))` |
+| `fetchViewVoters`、`votePoll` | `client.forum.misc.viewvote.get(tid)`、`client.forum.misc.votepoll.post(...)` |
+| `fetchSignPage`、`fetchSignAction` | 暫不提供。每日簽到與補簽需待站方提供插件接口。 |
+
+`YamiboResult` 的四種結果為 `Success`、`ApiFailure`、`Failure` 和 `WafChallenge`。請從 `ApiFailure.statusCode`、`code`、`reason` 和 `details` 辨識插件錯誤，移除舊的 `NotLoggedIn`、`Maintenance` 和 `NoPermission` 分支。網路或解碼問題由 `Failure` 表示。
 
 ## App 請求標頭
 
-Android 與 iOS 的 REST 請求會自動帶上 `Yamibo-Client: app` 和對應的 `Yamibo-Platform: android` 或 `Yamibo-Platform: ios`，不傳版本號。標頭只用來識別客戶端，會員權限仍由 Discuz 判定。獨立書架、原站 HTML 與 WAF 探測請求不附加這兩個標頭。
+Android 與 iOS 的 REST 請求會自動帶上 `Yamibo-Client: app` 和對應的 `Yamibo-Platform: android` 或 `Yamibo-Platform: ios`，不傳版本號。標頭只用來識別客戶端，會員權限仍由 Discuz 判定。獨立書架與 WAF 探測請求不附加這兩個標頭。
 
 JVM 預設不宣告行動平台。驗收時可用 `YamiboClient(apiBaseUrl = localUrl, appPlatform = YamiboClient.AppPlatform.ANDROID)` 或改用 `YamiboClient.AppPlatform.IOS`。要求標頭的插件會對缺少或不符合要求的請求回傳 HTTP 403，SDK 對應為 `YamiboResult.ApiFailure`，錯誤碼為 `app_client_required`。
 
@@ -130,3 +156,9 @@ fun attachmentTag(file: UnusedAttachment): String {
 升級時請同步更新插件與 SDK。漫畫請求中原有的 `order = ComicOrder.Desc` 改用 `reverse = true`，原有的 `ComicOrder.Asc` 可直接省略。
 
 完整日期時間字串使用 Discuz 時區的 `YYYY-MM-DD HH:mm:ss`，只有日期時使用 `YYYY-MM-DD`。有對應 Unix 時間戳時 SDK 保留數值。帖子與日誌正文則保留原有 HTML。
+
+置頂回覆依插件回傳的順序保留。請用 `pid` 識別回覆，`isPinned` 對應 JSON 的 `is_stick`。原樓層編號 `number` 為 0 時，保留回覆並隱藏樓層標籤。
+
+## 測試範圍
+
+`./gradlew :library:jvmTest` 預設使用 JSON 樣本、模擬請求與本機 HTTP 伺服器。獨立書架整合測試需要另行提供一次性本機 Discuz 帳號。手動測試 `FetchTest` 可能對正式站寄送私訊、投票、評分及變更收藏，只有指定 `YAMIBO_RUN_LIVE_TESTS=1` 才會執行。

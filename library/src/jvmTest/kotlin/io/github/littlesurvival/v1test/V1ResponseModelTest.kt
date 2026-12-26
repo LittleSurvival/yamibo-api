@@ -36,6 +36,24 @@ class V1ResponseModelTest {
     }
 
     @Test
+    fun pinnedRepliesKeepTheirServerOrderEvenWithoutAFloorNumber() {
+        val thread = data("viewthread")
+        val first = thread.getValue("posts").jsonArray.first().jsonObject
+        fun reply(pid: Int, number: Int, pinned: Boolean) = JsonObject(first + mapOf(
+            "pid" to JsonPrimitive(pid),
+            "first" to JsonPrimitive(false),
+            "number" to JsonPrimitive(number),
+            "is_stick" to JsonPrimitive(pinned),
+        ))
+        val posts = JsonArray(listOf(first, reply(42, 0, true), reply(27, 16, true), reply(4, 2, false)))
+        val response = json.decodeFromJsonElement<ViewThreadResponse>(JsonObject(thread + ("posts" to posts)))
+        val replies = response.posts.drop(1)
+        assertEquals(listOf(42, 27, 4), replies.map { it.pid.value })
+        assertEquals(listOf(0, 16, 2), replies.map { it.number })
+        assertEquals(listOf(true, true, false), replies.map { it.isPinned })
+    }
+
+    @Test
     fun unsignedAttachmentIdsAndRestrictedDownloadLinksSurviveDecoding() {
         val data = data("viewthread")
         val post = data.getValue("posts").jsonArray.first().jsonObject

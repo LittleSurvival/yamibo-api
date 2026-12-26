@@ -3,16 +3,18 @@ package io.github.littlesurvival.v1test
 import com.sun.net.httpserver.HttpServer
 import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.core.YamiboResult
-import io.github.littlesurvival.dto.value.*
-import io.github.littlesurvival.rest.forum.post.reply.ReplyQuery
-import io.github.littlesurvival.rest.forum.post.reply.ReplyRequest
+import io.github.littlesurvival.dto.payload.ReplyPayload
+import io.github.littlesurvival.dto.query.ReplyQuery
+import io.github.littlesurvival.dto.value.FormHash
+import io.github.littlesurvival.dto.value.ForumId
+import io.github.littlesurvival.dto.value.ThreadId
 import io.ktor.http.parseQueryString
-import kotlinx.coroutines.runBlocking
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
+import kotlinx.coroutines.runBlocking
 
 /** Exercises the public client and real CIO HTTP transport against a loopback server only. */
 class V1HttpIntegrationTest {
@@ -71,7 +73,7 @@ class V1HttpIntegrationTest {
             assertEquals("auth=first", checkNotNull(requests.poll(5, TimeUnit.SECONDS)).cookie)
             client.setCookie("auth=second")
             val message = "百合 & + =\n😀"
-            assertIs<YamiboResult.Success<*>>(client.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2)), ReplyRequest(FormHash("synthetic"), message)))
+            assertIs<YamiboResult.Success<*>>(client.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2)), ReplyPayload(FormHash("synthetic"), message)))
             val post = checkNotNull(requests.poll(5, TimeUnit.SECONDS))
             assertEquals("POST", post.method)
             assertEquals("auth=second", post.cookie)
@@ -134,7 +136,7 @@ class V1HttpIntegrationTest {
         val client = YamiboClient(apiBaseUrl = "http://127.0.0.1:${server.address.port}/v1/", timeoutMillis = 5_000L)
         try {
             assertIs<YamiboResult.Failure>(client.forum.index.get())
-            assertIs<YamiboResult.Failure>(client.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2)), ReplyRequest(FormHash("test"), "test")))
+            assertIs<YamiboResult.Failure>(client.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2)), ReplyPayload(FormHash("test"), "test")))
             assertEquals(0, redirected.get())
             assertEquals(2, attempts.get())
         } finally { client.close(); server.stop(0) }

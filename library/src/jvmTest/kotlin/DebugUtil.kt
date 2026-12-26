@@ -34,18 +34,6 @@ internal fun <T> debugLog(label: String, result: YamiboResult<T>) {
             println("   Status   : ${result.statusCode}")
             println("   URL      : ${result.url}")
         }
-        is YamiboResult.Maintenance -> {
-            println("🔧 [Maintenance]")
-            println("   ${result.message()}")
-        }
-        is YamiboResult.NotLoggedIn -> {
-            println("🔒 [NotLoggedIn]")
-            println("   ${result.message()}")
-        }
-        is YamiboResult.NoPermission -> {
-            println("🔒 [NoPermission]")
-            println("   ${result.message()}")
-        }
     }
     println("$divider\n")
 }

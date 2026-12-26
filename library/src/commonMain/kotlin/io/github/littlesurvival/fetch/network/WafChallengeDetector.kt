@@ -1,6 +1,5 @@
 package io.github.littlesurvival.fetch.network
 
-import io.github.littlesurvival.core.FetchResult
 import io.github.littlesurvival.waf.WafProvider
 
 /**
@@ -14,9 +13,7 @@ import io.github.littlesurvival.waf.WafProvider
  *
  * A status code alone is not sufficient evidence. Yamibo may legitimately return HTTP 405 for a
  * normal application-level failure, so this detector requires both a challenge-related status and
- * a known NOX response-body marker. Baidu diagnostic headers are retained for diagnostics but do
- * not initiate recovery alone. This prevents ordinary errors served by the same edge from being
- * incorrectly converted into a browser-verification request.
+ * a known NOX response-body marker. Headers alone never trigger recovery.
  *
  * This object only classifies responses. It does not execute JavaScript, create or validate WAF
  * cookies, retry requests, or decide whether replaying a request is safe.
@@ -37,19 +34,9 @@ internal object WafChallengeDetector {
         "gangplank_",
     )
 
-    /**
-     * Returns the recognized WAF provider, or `null` when [error] should remain a normal HTTP
-     * failure.
-     *
-     * Body markers are checked first because POST factories reliably retain the raw error body.
-     * The supplied evidence contains the full 395-character body for every intercepted request,
-     * so header-only responses deliberately remain ordinary HTTP failures.
-     */
-    internal fun detect(error: FetchResult.Failure.HttpError): WafProvider? {
-        // Requiring a challenge-related status keeps marker-like text in ordinary pages harmless.
-        if (error.statusCode != CHALLENGE_STATUS_CODE) return null
-
-        val body = error.bodyPreview.orEmpty().lowercase()
-        return if (baiduNoxBodyMarkers.any(body::contains)) WafProvider.BAIDU_NOX else null
+    fun detect(statusCode: Int, body: String): WafProvider? {
+        if (statusCode != CHALLENGE_STATUS_CODE) return null
+        val content = body.lowercase()
+        return if (baiduNoxBodyMarkers.any(content::contains)) WafProvider.BAIDU_NOX else null
     }
 }

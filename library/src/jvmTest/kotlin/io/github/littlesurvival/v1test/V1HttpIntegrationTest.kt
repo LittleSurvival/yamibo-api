@@ -87,6 +87,33 @@ class V1HttpIntegrationTest {
     }
 
     @Test
+    fun htmlInsteadOfJsonFailsWithoutFollowingAnyWebsiteRoute(): Unit = runBlocking {
+        val paths = LinkedBlockingQueue<String>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            paths.add(exchange.requestURI.path)
+            val page = "<html><body><a href='/forum.php'>Forum</a></body></html>".encodeToByteArray()
+            exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
+            exchange.sendResponseHeaders(200, page.size.toLong())
+            exchange.responseBody.use { it.write(page) }
+            exchange.close()
+        }
+        server.start()
+        val client = YamiboClient(
+            apiBaseUrl = "http://127.0.0.1:${server.address.port}/bbs/source/plugin/yami_restful_api/v1/",
+            appPlatform = YamiboClient.AppPlatform.ANDROID,
+        )
+        try {
+            val failure = assertIs<YamiboResult.Failure>(client.forum.index.get())
+            assertFalse(failure.reason.contains("<html>"))
+            assertEquals(listOf("/bbs/source/plugin/yami_restful_api/v1/forum.php"), paths.toList())
+        } finally {
+            client.close()
+            server.stop(0)
+        }
+    }
+
+    @Test
     fun realGetAndPostDoNotFollowRedirects(): Unit = runBlocking {
         val redirected = AtomicInteger()
         val attempts = AtomicInteger()

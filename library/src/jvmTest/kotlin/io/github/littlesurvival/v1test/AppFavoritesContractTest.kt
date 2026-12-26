@@ -149,8 +149,8 @@ class AppFavoritesContractTest {
             val (status, body) = handler(request)
             respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }) { install(HttpTimeout) }
-        val fetcher = FetchFactory(FetchFactory.Device.DESKTOP, 2000,
-            ClientCookieStore().apply { setAuthenticationCookies("auth=test") }, null, WafRecoveryConfig(enabled = false), client, client)
+        val fetcher = FetchFactory(2000,
+            ClientCookieStore().apply { setAuthenticationCookies("auth=test") }, null, WafRecoveryConfig(enabled = false), Url("https://forum.example/"), client, client)
         try {
             val api = AppFavoritesApi(fetcher, "https://forum.example/bbs/source/plugin/yami_restful_api/v1/")
             assertEquals("https://forum.example/bbs", api.site)

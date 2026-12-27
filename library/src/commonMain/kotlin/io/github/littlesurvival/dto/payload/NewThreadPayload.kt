@@ -12,6 +12,12 @@ data class NewThreadPayload(
     val useSignature: Boolean = false,
     val verification: PostVerification? = null,
     val poll: TextPoll? = null,
+    /** Native Discuz tag text, sent in a single form field. */
+    val tags: String? = null,
+    val allowNoticeAuthor: Boolean? = null,
+    val bbCodeOff: Boolean? = null,
+    val smileyOff: Boolean? = null,
+    val parseUrlOff: Boolean? = null,
 ) {
     init {
         require(formHash.value.isNotBlank() && subject.isNotBlank())

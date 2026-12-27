@@ -13,6 +13,7 @@ import io.github.littlesurvival.rest.codec.postCommentSerializer
 import io.github.littlesurvival.rest.codec.replySerializer
 import io.github.littlesurvival.rest.id
 import io.github.littlesurvival.rest.parameters
+import io.github.littlesurvival.rest.postFormatting
 import io.github.littlesurvival.rest.route
 import io.github.littlesurvival.rest.verification
 import io.ktor.http.Parameters
@@ -29,6 +30,7 @@ class ReplyApi internal constructor(private val transport: RestTransport) {
             append("formhash", payload.formHash.value)
             append("message", payload.message)
             append("usesig", if (payload.useSignature) "1" else "0")
+            postFormatting(payload.bbCodeOff, payload.smileyOff, payload.parseUrlOff)
             verification(payload.verification)
         })
 

@@ -31,6 +31,9 @@ data class ThreadPage(
     val special: ThreadSpecial?,
     @SerialName("threadsort") val threadSort: ThreadSort?,
     val platform: PlatformInfo,
+    /** Present on findpost results only. */
+    @SerialName("located_pid") val locatedPostId: PostId? = null,
+    @SerialName("located_page") val locatedPage: Int? = null,
 )
 
 @Serializable

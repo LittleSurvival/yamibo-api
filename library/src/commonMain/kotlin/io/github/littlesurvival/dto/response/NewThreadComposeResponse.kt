@@ -25,6 +25,7 @@ data class NewThreadComposeResponse(
     val attachments: PostAttachments,
     val captcha: PostCaptcha,
     @SerialName("formhash") val formHash: FormHash,
+    @SerialName("allow_post_tag") val allowPostTag: Boolean? = null,
 )
 
 @Serializable

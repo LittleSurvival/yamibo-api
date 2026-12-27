@@ -2,6 +2,7 @@ package io.github.littlesurvival.rest.codec
 
 import io.github.littlesurvival.dto.response.BlogCommentResponse
 import io.github.littlesurvival.dto.response.BlogWriteResponse
+import io.github.littlesurvival.dto.response.EditPostResponse
 import io.github.littlesurvival.dto.response.FavoriteResponse
 import io.github.littlesurvival.dto.response.FriendResponse
 import io.github.littlesurvival.dto.response.NewThreadResponse
@@ -46,6 +47,7 @@ private fun JsonElement.phpMap(): JsonObject = when {
     else -> throw SerializationException("Expected Discuz operation fields")
 }
 
+internal val editPostSerializer = EditPostResponse.serializer().mutation()
 internal val postCommentSerializer = PostCommentResponse.serializer().mutation()
 internal val rateSerializer = RateResponse.serializer().mutation()
 internal val voteSerializer = VoteResponse.serializer().mutation()

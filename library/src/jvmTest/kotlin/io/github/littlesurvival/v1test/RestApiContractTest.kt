@@ -6,6 +6,7 @@ import io.github.littlesurvival.core.mapSuccess
 import io.github.littlesurvival.dto.model.BlogClassSelection
 import io.github.littlesurvival.dto.model.FavoriteTarget
 import io.github.littlesurvival.dto.model.FavoriteType
+import io.github.littlesurvival.dto.model.FriendSubmitField
 import io.github.littlesurvival.dto.page.ForumPage
 import io.github.littlesurvival.dto.payload.AddFriendPayload
 import io.github.littlesurvival.dto.payload.BlogCommentPayload
@@ -14,6 +15,7 @@ import io.github.littlesurvival.dto.payload.CreatePrivateBlogPayload
 import io.github.littlesurvival.dto.payload.CreditScore
 import io.github.littlesurvival.dto.payload.DeleteBlogPayload
 import io.github.littlesurvival.dto.payload.DeleteFavoritePayload
+import io.github.littlesurvival.dto.payload.EditPostPayload
 import io.github.littlesurvival.dto.payload.FavoritePayload
 import io.github.littlesurvival.dto.payload.NewThreadPayload
 import io.github.littlesurvival.dto.payload.PostCommentPayload
@@ -36,6 +38,7 @@ import io.github.littlesurvival.dto.query.DebateStand
 import io.github.littlesurvival.dto.query.DeleteBlogQuery
 import io.github.littlesurvival.dto.query.DeleteFavoriteQuery
 import io.github.littlesurvival.dto.query.EditBlogQuery
+import io.github.littlesurvival.dto.query.EditPostQuery
 import io.github.littlesurvival.dto.query.FavoriteQuery
 import io.github.littlesurvival.dto.query.FindPostQuery
 import io.github.littlesurvival.dto.query.ForumQuery
@@ -48,13 +51,20 @@ import io.github.littlesurvival.dto.query.ReplyQuery
 import io.github.littlesurvival.dto.query.SearchQuery
 import io.github.littlesurvival.dto.query.SendPrivateMessageQuery
 import io.github.littlesurvival.dto.query.TagQuery
+import io.github.littlesurvival.dto.query.ThreadOrder
 import io.github.littlesurvival.dto.query.ThreadQuery
 import io.github.littlesurvival.dto.query.VoteQuery
 import io.github.littlesurvival.dto.query.VotersQuery
+import io.github.littlesurvival.dto.response.AddFriendResponse
 import io.github.littlesurvival.dto.response.BlogWriteResponse
+import io.github.littlesurvival.dto.response.EditPostResponse
+import io.github.littlesurvival.dto.response.EditablePostResponse
 import io.github.littlesurvival.dto.response.FavoriteResponse
+import io.github.littlesurvival.dto.response.FriendResponse
 import io.github.littlesurvival.dto.response.NewThreadComposeResponse
 import io.github.littlesurvival.dto.response.NewThreadResponse
+import io.github.littlesurvival.dto.response.PostCommentFormResponse
+import io.github.littlesurvival.dto.response.RateFormResponse
 import io.github.littlesurvival.dto.response.ReplyComposeResponse
 import io.github.littlesurvival.dto.response.ReplyResponse
 import io.github.littlesurvival.dto.response.SendPrivateMessageResponse
@@ -175,6 +185,25 @@ class RestApiContractTest {
                 checkRush = false, archiveId = 4, contentPage = ContentPage.All)
             assertIs<YamiboResult.Success<*>>(api.forum.viewthread.get(query))
         }
+    }
+
+    @Test
+    fun ordinaryViewthreadDistinguishesOmittedOrderFromBothAscendingValues(): Unit = runBlocking {
+        val tid = ThreadId(3)
+        val cases = listOf(
+            ThreadQuery(tid) to "0",
+            ThreadQuery(tid, orderType = ThreadOrder.Inherit) to null,
+            ThreadQuery(tid, orderType = ThreadOrder.Ascending) to "0",
+            ThreadQuery(tid, orderType = ThreadOrder.NativeAscending) to "2",
+            ThreadQuery(tid, orderType = ThreadOrder.Descending) to "1",
+        )
+        for ((query, expected) in cases) {
+            fixture { request ->
+                assertEquals(expected?.let { listOf(it) }, request.url.parameters.getAll("ordertype"))
+                respond(saved("viewthread"), headers = jsonHeaders)
+            }.use { api -> assertIs<YamiboResult.Success<*>>(api.forum.viewthread.get(query)) }
+        }
+        assertFailsWith<IllegalArgumentException> { ThreadQuery(tid, reverse = true, orderType = ThreadOrder.NativeAscending) }
     }
 
     @Test
@@ -311,8 +340,178 @@ class RestApiContractTest {
             assertEquals(FormHash("compose-token"), compose.formHash)
             assertFalse(compose.attachments.uploadSupported)
             assertEquals(AttachmentId(45), compose.attachments.unused.single().aid)
+            assertNull(compose.allowPostTag)
             assertTrue(compose.threadTypeRequired)
             assertEquals(ForumFilterTypeId(3), compose.threadTypes.single().typeId)
+        }
+    }
+
+    @Test
+    fun editReadsAuthorSourceAndSubmitsTheUnrenderedReplyToTheSamePost(): Unit = runBlocking {
+        val query = EditPostQuery(ForumId(2), ThreadId(12), PostId(18))
+        val source = "[b]甲 & 乙[/b] [attach]7[/attach]"
+        fixture { request ->
+            val parameters = request.url.parameters
+            assertEquals("2", parameters["fid"])
+            assertEquals("12", parameters["tid"])
+            assertEquals("18", parameters["pid"])
+            assertNull(parameters["formhash"])
+            assertNull(parameters["message"])
+            if (request.method == HttpMethod.Get) {
+                assertEquals("ajax", parameters["mod"])
+                assertEquals("getpost", parameters["action"])
+                respond("""{"success":true,"api_version":"1.0","data":{"operation":"getpost",
+                    "tid":12,"pid":18,"subject":"","message":"$source"}}""", headers = jsonHeaders)
+            } else {
+                assertEquals("post", parameters["mod"])
+                assertEquals("edit", parameters["action"])
+                val body = parseQueryString(assertIs<OutgoingContent.ByteArrayContent>(request.body).bytes().decodeToString())
+                assertEquals(setOf("editsubmit", "message", "formhash"), body.names())
+                assertEquals("true", body["editsubmit"])
+                assertEquals("$source 追加", body["message"])
+                respond("""{"success":true,"api_version":"1.0","data":{"operation":"post_edit",
+                    "message_code":"post_edit_succeed","message":"ok","identifiers":{"tid":12,"pid":18,"fid":2}}}""",
+                    headers = jsonHeaders)
+            }
+        }.use { api ->
+            val post = assertIs<YamiboResult.Success<EditablePostResponse>>(api.forum.ajax.getpost.get(query)).value
+            assertEquals(query.postId, post.pid)
+            assertEquals(source, post.message)
+            val updated = api.forum.post.edit.post(query, EditPostPayload(FormHash("test"), "${post.message} 追加"))
+            val response = assertIs<YamiboResult.Success<EditPostResponse>>(updated).value
+            assertEquals(query.postId, response.postId)
+            assertEquals(query.threadId, response.threadId)
+            assertEquals(query.forumId, response.forumId)
+        }
+    }
+
+    @Test
+    fun incomingFriendRequestsUseTheApprovalFormWithoutSendingANewRequest(): Unit = runBlocking {
+        val query = AddFriendQuery(UserId(3))
+        val hash = FormHash("approval-token")
+        val form = withFields("friend-form", """{
+            "has_incoming_request":true,"has_outgoing_request":false,"submit_field":"add2submit","formhash":"approval-token"
+        }""")
+        fixture { request ->
+            assertEquals("friend", request.url.parameters["ac"])
+            assertEquals("add", request.url.parameters["op"])
+            assertEquals("3", request.url.parameters["uid"])
+            if (request.method == HttpMethod.Get) {
+                respond(form, headers = jsonHeaders)
+            } else {
+                assertEquals(HttpMethod.Post, request.method)
+                assertNull(request.url.parameters["formhash"])
+                val body = parseQueryString(assertIs<OutgoingContent.ByteArrayContent>(request.body).bytes().decodeToString())
+                assertEquals(setOf("add2submit", "formhash", "gid"), body.names())
+                assertEquals("true", body["add2submit"])
+                assertEquals(hash.value, body["formhash"])
+                assertEquals("2", body["gid"])
+                respond("""{"success":true,"api_version":"1.0","data":{"operation":"add_friend",
+                    "message_code":"friends_add","message":"ok","identifiers":{"uid":3,"gid":2},"values":[]}}""", headers = jsonHeaders)
+            }
+        }.use { api ->
+            val friend = api.home.spacecp.friend
+            val response = assertIs<YamiboResult.Success<AddFriendResponse>>(friend.get(query)).value
+            assertTrue(response.canSubmit)
+            assertEquals(true, response.hasIncomingRequest)
+            assertEquals(false, response.hasOutgoingRequest)
+            assertEquals(FriendSubmitField.Accept, response.submitField)
+            assertEquals(hash, response.formHash)
+            val payload = AddFriendPayload(assertNotNull(response.formHash), "ignored", 2, assertNotNull(response.submitField))
+            val accepted = assertIs<YamiboResult.Success<FriendResponse>>(friend.post(query, payload))
+            assertEquals("friends_add", accepted.value.messageCode)
+        }
+    }
+
+    @Test
+    fun outgoingAndLegacyFriendFormsDoNotLookLikeIncomingRequests(): Unit = runBlocking {
+        val outgoing = withFields("friend-form", """{
+            "has_incoming_request":false,"has_outgoing_request":true,"submit_field":"addsubmit","can_submit":false
+        }""")
+        for (body in listOf(saved("friend-form"), outgoing)) {
+            fixture { respond(body, headers = jsonHeaders) }.use { api ->
+                val result = api.home.spacecp.friend.get(AddFriendQuery(UserId(3)))
+                val form = assertIs<YamiboResult.Success<AddFriendResponse>>(result).value
+                if (body == outgoing) {
+                    assertFalse(form.canSubmit)
+                    assertEquals(true, form.hasOutgoingRequest)
+                    assertEquals(FriendSubmitField.Request, form.submitField)
+                } else {
+                    assertNull(form.hasIncomingRequest)
+                    assertNull(form.hasOutgoingRequest)
+                    assertNull(form.submitField)
+                    assertNull(form.formHash)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun commentFormUsesTheReadRouteAndKeepsGuestAndMemberPermissionsSeparate(): Unit = runBlocking {
+        val query = PostCommentQuery(ThreadId(2), PostId(3), ForumId(1))
+        for (member in listOf(false, true)) {
+            val hash = if (member) JsonPrimitive("comment-token") else null
+            val body = """{"success":true,"api_version":"1.0","data":{
+                "view":"comment","viewer":{"uid":${if (member) 5 else 0},"username":"","groupid":10,"is_logged_in":$member},
+                "fid":1,"tid":2,"pid":3,"author":{"uid":0,"username":"匿名","profile_url":""},
+                "can_submit":$member,"comment_length":200,"comment_items":["內容","文筆"],"comment_firstpost":false,
+                "formhash":$hash}}"""
+            fixture { request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals(setOf("mod", "action", "tid", "pid"), request.url.parameters.names())
+                assertEquals("misc", request.url.parameters["mod"])
+                assertEquals("comment", request.url.parameters["action"])
+                assertEquals("2", request.url.parameters["tid"])
+                assertEquals("3", request.url.parameters["pid"])
+                respond(body, headers = jsonHeaders)
+            }.use { api ->
+                val result = api.forum.misc.comment.get(query)
+                val form = assertIs<YamiboResult.Success<PostCommentFormResponse>>(result).value
+                assertEquals(ForumId(1), form.fid)
+                assertEquals(UserId(0), form.author.uid)
+                assertEquals(200, form.commentLength)
+                assertEquals(listOf("內容", "文筆"), form.commentItems)
+                assertEquals(false, form.commentFirstPost)
+                assertEquals(member, form.canSubmit)
+                assertEquals(hash?.content, form.formHash?.value)
+            }
+        }
+    }
+
+    @Test
+    fun legacyCommentFormsDoNotInventAForumTokenOrLimits(): Unit = runBlocking {
+        val body = """{"success":true,"api_version":"1.0","data":{"view":"comment",
+            "viewer":{"uid":0,"username":"","groupid":7,"is_logged_in":false},
+            "tid":3,"pid":3,"author":{"uid":2,"username":"api_fixture"},"can_submit":false}}"""
+        fixture { respond(body, headers = jsonHeaders) }.use { api ->
+            val result = api.forum.misc.comment.get(PostCommentQuery(ThreadId(3), PostId(3)))
+            val form = assertIs<YamiboResult.Success<PostCommentFormResponse>>(result).value
+            assertFalse(form.canSubmit)
+            assertNull(form.fid)
+            assertNull(form.formHash)
+            assertNull(form.commentLength)
+            assertNull(form.commentItems)
+            assertNull(form.commentFirstPost)
+        }
+    }
+
+    @Test
+    fun ratingAndPostingRulesAreReadFromTheForm(): Unit = runBlocking {
+        val rate = withFields("rate", """{"notice_author_required":true,"reason_required":true,
+            "can_submit":false,"available_scores":[],"formhash":"rating-token"}""")
+        val compose = withFields("newthread-compose", """{"allow_post_tag":true}""")
+        fixture { request ->
+            respond(if (request.url.parameters["action"] == "rate") rate else compose, headers = jsonHeaders)
+        }.use { api ->
+            val result = api.forum.misc.rate.get(RateQuery(ThreadId(4), PostId(4)))
+            val form = assertIs<YamiboResult.Success<RateFormResponse>>(result).value
+            assertTrue(form.availableScores.isEmpty())
+            assertFalse(form.canSubmit)
+            assertEquals(true, form.noticeAuthorRequired)
+            assertEquals(true, form.reasonRequired)
+            assertEquals(FormHash("rating-token"), form.formHash)
+            val post = api.forum.post.newthread.get(NewThreadQuery(ForumId(2)))
+            assertEquals(true, assertIs<YamiboResult.Success<NewThreadComposeResponse>>(post).value.allowPostTag)
         }
     }
 
@@ -334,6 +533,21 @@ class RestApiContractTest {
                 it.forum.post.newthread.post(NewThreadQuery(ForumId(1), poll = true), NewThreadPayload(hash, "文字投票", "", readPermission = 10, useSignature = true,
                     verification = PostVerification(captcha = CaptchaAnswer("check", "答案")),
                     poll = TextPoll(listOf("甲+乙", "丙&丁"), maxChoices = 2, expirationDays = 7, resultsAfterVoting = true)))
+            },
+            Case(mapOf("action" to "newthread", "fid" to "1"),
+                fields("subject" to "標題", "message" to message, "usesig" to "0", "tags" to "標籤,甲&乙",
+                    "allownoticeauthor" to "0", "bbcodeoff" to "1", "smileyoff" to "0", "parseurloff" to "1")) {
+                it.forum.post.newthread.post(NewThreadQuery(ForumId(1)), NewThreadPayload(hash, "標題", message,
+                    tags = "標籤,甲&乙", allowNoticeAuthor = false, bbCodeOff = true, smileyOff = false, parseUrlOff = true))
+            },
+            Case(mapOf("action" to "reply", "fid" to "1", "tid" to "2"),
+                fields("message" to message, "usesig" to "0", "bbcodeoff" to "0", "smileyoff" to "1", "parseurloff" to "0")) {
+                it.forum.post.reply.post(ReplyQuery(ForumId(1), ThreadId(2)),
+                    ReplyPayload(hash, message, bbCodeOff = false, smileyOff = true, parseUrlOff = false))
+            },
+            Case(mapOf("action" to "edit", "mod" to "post", "fid" to "1", "tid" to "2", "pid" to "3"),
+                fields("editsubmit" to "true", "message" to message, "subject" to "修訂")) {
+                it.forum.post.edit.post(EditPostQuery(ForumId(1), ThreadId(2), PostId(3)), EditPostPayload(hash, message, "修訂"))
             },
             Case(mapOf("action" to "reply", "fid" to "1", "tid" to "2", "repquote" to "3"),
                 fields("message" to message, "usesig" to "1", "seccodehash" to "captcha-hash", "seccodeverify" to "answer", "secqaahash" to "question-hash", "secanswer" to "答案")) {
@@ -483,20 +697,37 @@ class RestApiContractTest {
                     "operation":"post_reply","fid":1,"tid":2,"pid":0,"moderated":true,"message_code":"pending","url":""
                 }}""", headers = jsonHeaders)
             }
-        }.use {
+        }.use { api ->
             val query = ReplyQuery(ForumId(1), ThreadId(2), PostId(3))
-            val endpoint = it.forum.post.reply
+            val endpoint = api.forum.post.reply
             val result = assertIs<YamiboResult.Success<ReplyComposeResponse>>(endpoint.get(query))
             assertEquals(FormHash("explicit-hash"), result.value.formHash)
             assertEquals(PostId(3), result.value.quote?.pid)
             assertTrue(result.value.captcha.requiresCaptcha && result.value.captcha.requiresQuestion)
-            assertEquals(AttachmentId(654321), result.value.attachments.unused.single().aid)
+            val image = result.value.attachments.unused.single()
+            assertTrue(image.isImage)
+            assertEquals(AttachmentId(654321), image.aid)
+            val preview = Url(api.forum.image.url(image.aid))
+            assertEquals("forum.example", preview.host)
+            assertEquals("/bbs/source/plugin/yami_restful_api/v1/forum.php", preview.encodedPath)
+            assertEquals(setOf("mod", "aid", "size"), preview.parameters.names())
+            assertEquals("image", preview.parameters["mod"])
+            assertEquals("654321", preview.parameters["aid"])
+            assertEquals("300x300", preview.parameters["size"])
+            assertEquals("0x0", Url(api.forum.image.url(image.aid, 0, 0)).parameters["size"])
+            assertFailsWith<IllegalArgumentException> { api.forum.image.url(image.aid, 0, 300) }
             val posted = result.flatMapSuccess { compose -> endpoint.post(query, ReplyPayload(compose.formHash, "reply")) }
             val response = assertIs<YamiboResult.Success<ReplyResponse>>(posted).value
             assertEquals(query.threadId, response.threadId)
             assertTrue(response.moderated)
             assertNull(response.postId)
         }
+    }
+
+    private fun withFields(name: String, fields: String): String {
+        val envelope = Json.parseToJsonElement(saved(name)).jsonObject
+        val data = JsonObject(envelope.getValue("data").jsonObject + Json.parseToJsonElement(fields).jsonObject)
+        return JsonObject(envelope + ("data" to data)).toString()
     }
 
     private fun saved(name: String) = checkNotNull(javaClass.getResourceAsStream("/v1test/$name.json")).bufferedReader().use { it.readText() }

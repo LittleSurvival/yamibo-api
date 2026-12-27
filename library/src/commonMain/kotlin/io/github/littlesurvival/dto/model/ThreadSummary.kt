@@ -36,6 +36,8 @@ data class ThreadSummary(
     @SerialName("is_new") val isNew: Boolean? = null,
     @SerialName("highlight_css") val highlightCss: String? = null,
     val listing: ThreadListing? = null,
+    /** Member topic previews are REST image URLs. A reply group omits this field. */
+    val images: List<String>? = null,
 )
 
 /**

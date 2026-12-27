@@ -2,9 +2,11 @@ package io.github.littlesurvival.rest
 
 import io.github.littlesurvival.dto.payload.PostVerification
 import io.github.littlesurvival.dto.query.ContentPage
+import io.github.littlesurvival.dto.query.EditPostQuery
 import io.github.littlesurvival.dto.query.RateQuery
 import io.github.littlesurvival.dto.query.ReaderQuery
 import io.github.littlesurvival.dto.query.ReplyQuery
+import io.github.littlesurvival.dto.query.ThreadOrder
 import io.github.littlesurvival.dto.query.ThreadQuery
 import io.ktor.http.Parameters
 import io.ktor.http.ParametersBuilder
@@ -32,6 +34,13 @@ internal fun ParametersBuilder.verification(verification: PostVerification?) {
     }
 }
 
+/** Leave unspecified switches out of the form for plugins that reject unknown fields. */
+internal fun ParametersBuilder.postFormatting(bbCodeOff: Boolean?, smileyOff: Boolean?, parseUrlOff: Boolean?) {
+    bbCodeOff?.let { append("bbcodeoff", if (it) "1" else "0") }
+    smileyOff?.let { append("smileyoff", if (it) "1" else "0") }
+    parseUrlOff?.let { append("parseurloff", if (it) "1" else "0") }
+}
+
 internal fun ReaderQuery.parameters() = Parameters.build {
     id("tid", threadId.value)
     page(page)
@@ -39,7 +48,10 @@ internal fun ReaderQuery.parameters() = Parameters.build {
 }
 
 internal fun ThreadQuery.parameters() = Parameters.build {
-    appendAll(ReaderQuery(threadId, page, reverse).parameters())
+    id("tid", threadId.value)
+    page(page)
+    val order = orderType ?: if (reverse) ThreadOrder.Descending else ThreadOrder.Ascending
+    order.value?.let { append("ordertype", it) }
     id("authorid", authorId?.value)
     id("viewpid", postId?.value)
     stand?.let { append("stand", it.value) }
@@ -50,6 +62,12 @@ internal fun ThreadQuery.parameters() = Parameters.build {
         is ContentPage.Part -> append("cp", part.number.toString())
         null -> Unit
     }
+}
+
+internal fun EditPostQuery.parameters() = Parameters.build {
+    id("fid", forumId.value)
+    id("tid", threadId.value)
+    id("pid", postId.value)
 }
 
 internal fun ReplyQuery.parameters() = Parameters.build {

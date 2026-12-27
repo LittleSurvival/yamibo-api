@@ -1,6 +1,7 @@
 package io.github.littlesurvival.rest.home.spacecp.friend
 
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.model.FriendSubmitField
 import io.github.littlesurvival.dto.payload.AddFriendPayload
 import io.github.littlesurvival.dto.query.AddFriendQuery
 import io.github.littlesurvival.dto.response.AddFriendResponse
@@ -20,8 +21,13 @@ class AddFriendApi internal constructor(private val transport: RestTransport) {
         transport.post(endpoint, friendSerializer,
             Parameters.build { id("uid", query.userId.value) }, Parameters.build {
                 append("formhash", payload.formHash.value)
-                append("addsubmit", "true")
                 append("gid", payload.groupId.toString())
-                append("note", payload.note)
+                when (payload.submitField) {
+                    FriendSubmitField.Request -> {
+                        append("addsubmit", "true")
+                        append("note", payload.note)
+                    }
+                    FriendSubmitField.Accept -> append("add2submit", "true")
+                }
             })
 }

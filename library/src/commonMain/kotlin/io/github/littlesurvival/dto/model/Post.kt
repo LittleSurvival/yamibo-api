@@ -61,6 +61,8 @@ data class PostPermissions(
     @SerialName("can_reply") val canReply: Boolean,
     @SerialName("can_comment") val canComment: Boolean,
     @SerialName("can_rate") val canRate: Boolean,
+    /** Only an explicit grant enables editing, including for anonymous authors. */
+    @SerialName("can_edit") val canEdit: Boolean? = null,
 )
 
 @Serializable

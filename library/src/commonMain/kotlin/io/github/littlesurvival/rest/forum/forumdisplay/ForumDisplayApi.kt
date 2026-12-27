@@ -17,6 +17,7 @@ class ForumDisplayApi internal constructor(private val transport: RestTransport)
         transport.get(route("forum", "mod" to "forumdisplay"), forumPageSerializer, Parameters.build {
             id("fid", query.forumId.value)
             page(query.page)
+            if (query.compact) append("compact", "1")
             val filter = query.filter ?: when {
                 query.digest -> ForumFilter.Digest
                 query.typeId != null -> ForumFilter.Type

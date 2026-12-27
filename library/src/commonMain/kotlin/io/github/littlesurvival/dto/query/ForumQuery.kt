@@ -20,6 +20,8 @@ data class ForumQuery(
     val digest: Boolean = false,
     val sortAll: Boolean = false,
     val time: String? = null,
+    /** Request the App row fields. Set to false to include full board metadata. */
+    val compact: Boolean = true,
 ) {
     init {
         require(forumId.value > 0 && page > 0)

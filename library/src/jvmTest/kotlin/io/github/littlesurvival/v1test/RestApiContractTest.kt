@@ -6,6 +6,7 @@ import io.github.littlesurvival.core.mapSuccess
 import io.github.littlesurvival.dto.model.BlogClassSelection
 import io.github.littlesurvival.dto.model.FavoriteTarget
 import io.github.littlesurvival.dto.model.FavoriteType
+import io.github.littlesurvival.dto.page.ForumPage
 import io.github.littlesurvival.dto.payload.AddFriendPayload
 import io.github.littlesurvival.dto.payload.BlogCommentPayload
 import io.github.littlesurvival.dto.payload.CaptchaAnswer
@@ -93,12 +94,63 @@ import kotlin.test.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** Golden bodies originate from the plugin's saved local HTTP response corpus (1a77b9f). */
 class RestApiContractTest {
+    @Test
+    fun compactBoardPreservesNavigationWithoutInventingPermissions(): Unit = runBlocking {
+        val savedPage = Json.parseToJsonElement(saved("forum-display")).jsonObject
+        val savedData = savedPage.getValue("data").jsonObject
+        val cover = "https://forum.example/data/attachment/forum/threadcover/c9/f0/8.jpg"
+        val rows = savedData.getValue("threads").jsonArray.toMutableList()
+        rows[0] = JsonObject(rows.first().jsonObject + ("cover" to JsonPrimitive(cover)))
+        val data = JsonObject(savedData + ("threads" to JsonArray(rows)))
+        val full = JsonObject(savedPage + ("data" to data))
+        val fields = setOf(
+            "tid", "view_tid", "fid", "subject", "authorid", "author", "anonymous", "author_avatar",
+            "dateline", "dateline_timestamp", "lastpost", "lastpost_timestamp", "lastposter", "views", "replies",
+            "threadtype_name", "special", "is_sticky", "is_new", "moved", "linked_group", "source_forum", "cover", "url",
+        )
+        val threads = JsonArray(data.getValue("threads").jsonArray.map { row ->
+            JsonObject(row.jsonObject.filterKeys { it in fields })
+        })
+        val compact = JsonObject(full + ("data" to JsonObject(data + ("threads" to threads))))
+        val requests = mutableListOf<String?>()
+        fixture { request ->
+            val flag = request.url.parameters["compact"]
+            requests += flag
+            respond((if (flag == "1") compact else full).toString(), headers = jsonHeaders)
+        }.use { api ->
+            val query = ForumQuery(ForumId(1))
+            val board = api.forum.forumdisplay
+            val small = assertIs<YamiboResult.Success<ForumPage>>(board.get(query)).value
+            val large = assertIs<YamiboResult.Success<ForumPage>>(board.get(query.copy(compact = false))).value
+            assertEquals(listOf("1", null), requests)
+            assertEquals(cover, small.threads.first().listing?.cover)
+            assertEquals("", small.threads[1].listing?.cover)
+            assertEquals(large.pagination, small.pagination)
+            assertEquals(large.threads.map { it.tid }, small.threads.map { it.tid })
+            for ((expected, actual) in large.threads.zip(small.threads)) {
+                assertEquals(expected.author.copy(profileUrl = null), actual.author)
+                val listing = assertNotNull(actual.listing)
+                val fullListing = assertNotNull(expected.listing)
+                assertEquals(fullListing.viewTid, listing.viewTid)
+                assertEquals(fullListing.sourceForum, listing.sourceForum)
+                assertEquals(fullListing.isSticky, listing.isSticky)
+                assertEquals(fullListing.cover, listing.cover)
+                assertNotNull(fullListing.canModerate)
+                assertNull(listing.canModerate)
+            }
+        }
+    }
+
     @Test
     fun fullThreadFiltersAndBoardDigestStayInTheirOwnQueries(): Unit = runBlocking {
         fixture { request ->
@@ -106,6 +158,8 @@ class RestApiContractTest {
             if (params["mod"] == "forumdisplay") {
                 assertEquals("digest", params["filter"])
                 assertEquals("1", params["digest"])
+                assertEquals("1", params["compact"])
+                // Older plugins ignore the compact flag and still return the full row.
                 respond(saved("forum-display"), headers = jsonHeaders)
             } else {
                 assertEquals("2", params["stand"])

@@ -1,3 +1,9 @@
+# v2.0.2
+
+- `ForumQuery(fid)` now sends `compact=1` by default. Compatible servers return smaller forum rows with the same pagination, visibility and navigation. Use `ForumQuery(fid, compact = false)` for full metadata. Older plugins that ignore the parameter still return full rows.
+- **Recompile callers when upgrading from 2.0.1.** The query constructor changed and full-only `ThreadListing` fields are now nullable. Check uses of author details, counts, flags and permissions. See the [integration guide](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.2/docs/rest-app-guide.md).
+- Android uses Ktor's OkHttp engine to reuse connections between page loads. The SDK keeps cookies under session control, limits probe redirects to the forum origin and prevents automatic retries of submitted writes.
+
 # v2.0.1
 
 - **Breaking API change from 2.0.0.** Move public REST types into `dto.value`, `dto.model`, `dto.page`, `dto.query`, `dto.payload` and `dto.response`. Update imports and method signatures, rebuild callers and migrate cached DTOs. See the [migration guide](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.1/docs/rest-app-guide.md).

@@ -1,6 +1,12 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁適用於 `io.github.littlesurvival:yamibo-api:2.0.1`。本版變更了公開 DTO 和方法簽名，從 2.0.0 升級時需要修改呼叫端並重新編譯。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。API 的基礎路徑為 `/source/plugin/yami_restful_api/v1/`。
+本頁適用於 `io.github.littlesurvival:yamibo-api:2.0.2`。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。API 的基礎路徑為 `/source/plugin/yami_restful_api/v1/`。
+
+## 2.0.2 的版面清單
+
+新版 `ForumQuery(fid)` 預設傳送 `compact=1`，取得 App 顯示與導覽用的欄位。兩種模式都會回傳 `thread.listing?.cover`，沒有封面時是空字串。需要作者認證、管理權限等完整資料時使用 `ForumQuery(fid, compact = false)`。未傳回的 `ThreadListing` 欄位為 `null`。升級後請重新編譯，並檢查使用這些欄位的程式。舊插件忽略精簡參數時，SDK 仍能讀取完整清單。
+
+每頁篇數依站方手機版設定，跨版置頂可另外出現。請依回應的 `pagination.page` 和 `pagination.hasMore` 續頁。
 
 ## DTO 如何分工
 

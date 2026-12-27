@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.1")
+version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.2")
 
 kotlin {
     jvm()
@@ -47,7 +47,9 @@ kotlin {
 
         jvmTest.dependencies { implementation(libs.ktor.client.mock) }
 
-        androidMain.dependencies { implementation(libs.ktor.client.android) }
+        androidMain.dependencies { implementation(libs.ktor.client.okhttp) }
+
+        getByName("androidHostTest").dependencies { implementation(kotlin("test-junit")) }
 
         iosMain.dependencies { implementation(libs.ktor.client.darwin) }
 

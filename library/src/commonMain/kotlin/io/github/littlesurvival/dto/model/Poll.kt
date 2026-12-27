@@ -14,6 +14,9 @@ data class Poll(
     @SerialName("results_visible") val resultsVisible: Boolean,
     @SerialName("can_vote") val canVote: Boolean,
     @SerialName("expiration_timestamp") val expirationTimestamp: Long,
+    @SerialName("has_voted") val hasVoted: Boolean? = null,
+    @SerialName("is_expired") val isExpired: Boolean? = null,
+    @SerialName("overt") val publicVoters: Boolean? = null,
 )
 
 @Serializable
@@ -23,6 +26,7 @@ data class PollOption(
     val votes: Int?,
     val percent: Double?,
     val image: PollImage?,
+    val color: String? = null,
 )
 
 @Serializable

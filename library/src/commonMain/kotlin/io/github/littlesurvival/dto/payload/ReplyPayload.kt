@@ -7,6 +7,9 @@ data class ReplyPayload(
     val message: String,
     val useSignature: Boolean = false,
     val verification: PostVerification? = null,
+    val bbCodeOff: Boolean? = null,
+    val smileyOff: Boolean? = null,
+    val parseUrlOff: Boolean? = null,
 ) {
     init { require(formHash.value.isNotBlank() && message.isNotBlank()) }
 }

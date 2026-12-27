@@ -67,6 +67,13 @@ internal class RestTransport(
         body: MultiPartFormDataContent,
     ): YamiboResult<T> = execute(HttpMethod.Post, route, serializer, Parameters.Empty, body)
 
+    fun url(route: RestRoute, query: Parameters): String = URLBuilder(base).apply {
+        encodedPath += route.script + ".php"
+        parameters.appendAll(route.selectors)
+        require(query.names().none { it in route.selectors.names() }) { "Query cannot override route selectors" }
+        parameters.appendAll(query)
+    }.buildString()
+
     private suspend fun <T> execute(
         method: HttpMethod,
         route: RestRoute,
@@ -74,12 +81,7 @@ internal class RestTransport(
         query: Parameters,
         body: OutgoingContent?,
     ): YamiboResult<T> {
-        val url = URLBuilder(base).apply {
-            encodedPath += route.script + ".php"
-            parameters.appendAll(route.selectors)
-            require(query.names().none { it in route.selectors.names() }) { "Query cannot override route selectors" }
-            parameters.appendAll(query)
-        }.buildString()
+        val url = url(route, query)
         return try {
             val response = fetcher.performBuffered(method, url) {
                 accept(ContentType.Application.Json)

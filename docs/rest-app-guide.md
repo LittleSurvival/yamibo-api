@@ -1,6 +1,111 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁適用於 `io.github.littlesurvival:yamibo-api:2.0.2`。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。API 的基礎路徑為 `/source/plugin/yami_restful_api/v1/`。
+本頁對應目前分支的 SDK 原始碼。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+
+## 2.0.3 的收藏、好友和論壇功能
+
+更新 SDK 後請重新編譯 App。舊插件或舊快取沒有提供的新增欄位會讀成 `null`。只有明確回傳 `true` 的權限才應開啟相應操作。
+
+| 使用情境 | SDK 讀取方式 |
+|---|---|
+| 網站收藏 | 主題收藏的 `item.authorName` 和 `item.replyCount` 可能為空。回覆數為 `0` 表示沒有回覆。需要作者 UID 時再讀帖子詳情。 |
+| 個人空間 | 主題和回覆分組的 `ThreadSummary.highlightCss` 保留標題樣式。主題的 `images` 最多有 3 個預覽網址。回覆分組沒有圖片欄位。 |
+| 未發表圖片 | 對本人發帖或回覆表單中 `isImage` 為真的附件，使用 `client.forum.image.url(item.aid)` 產生 300×300 預覽網址。圖片載入器須帶上本站 Cookie 和 App 標頭。 |
+| 帖子定位 | `client.forum.redirect.findpost.get(FindPostQuery(pid, tid))` 的 `locatedPostId` 與 `locatedPage` 保留插件定位結果。依 `pagination.page` 顯示實際頁次。 |
+| 投票 | `page.special?.poll` 包含 `hasVoted`、`isExpired`、`publicVoters` 和每個選項的 `color`。無期限時 `expirationTimestamp` 為 `0`。判斷是否可以投票時要一起看 `canVote`、已投票狀態與期限。 |
+| 評分 | `client.forum.misc.rate.get(RateQuery(tid, pid))` 提供 `reasonRequired`、`noticeAuthorRequired` 和 `formHash`。依每種積分的 `scores` 顯示可選分數。 |
+| 樓層點評 | `client.forum.misc.comment.get(PostCommentQuery(tid, pid))` 提供 `canSubmit`、`commentLength`、`commentItems`、`commentFirstPost` 和 `formHash`。訪客沒有提交憑證，送出仍走 `client.forum.post.reply.post`。 |
+
+### 網站收藏的 JSON 與 DTO
+
+這裡用同一筆網站主題收藏示範，只列出 `data.items[0]` 的相關欄位。舊版只有主題識別碼和名稱等資料。
+
+```json
+{"favorite_id":18,"target_type":"tid","target_id":3,"name":"雨後的書店"}
+```
+
+更新後，App 可直接從這份清單顯示作者和回覆數。
+
+```json
+{"favorite_id":18,"target_type":"tid","target_id":3,"name":"雨後的書店","author":"小葵","replies":36}
+```
+
+SDK 的 `FavoriteItem.authorName` 是 `"小葵"`，`FavoriteItem.replyCount` 是 `36`。舊回應缺少這兩個欄位，或新版回傳 `null` 時，App 應隱藏相應文字。這項改動只涉及網站收藏。
+
+### 好友申請
+
+假設小葵（UID 123）向小雨（UID 456）申請好友。兩人都用同一路徑，`uid` 填對方的編號。以下只列出相關 JSON 欄位，表單驗證值為示例。
+
+| 誰在操作 | 請求的 uid | 畫面動作 | SDK 的 submitField |
+|---|---|---|---|
+| 小葵第一次看小雨 | 456 | 送出申請 | `FriendSubmitField.Request` |
+| 小葵再次看小雨，對方還沒回覆 | 456 | 顯示「已送出」，停用按鈕 | `canSubmit == false`，不送出表單 |
+| 小雨看小葵 | 123 | 接受申請 | `FriendSubmitField.Accept` |
+
+小雨開啟小葵的資料時，SDK 呼叫 `client.home.spacecp.friend.get(AddFriendQuery(UserId(123)))`。舊版回應裡的這兩個值無法區分「可以主動申請」和「可以接受對方」。
+
+```json
+{"is_friend":false,"can_submit":true}
+```
+
+新版的 `data` 會告訴小雨，申請是小葵發來的。
+
+```json
+{"is_friend":false,"can_submit":true,"has_incoming_request":true,"has_outgoing_request":false,"submit_field":"add2submit","formhash":"demoB"}
+```
+
+此時 `AddFriendResponse.hasIncomingRequest` 為 `true`，`hasOutgoingRequest` 為 `false`，`submitField` 為 `FriendSubmitField.Accept`。讀取表單不會自動接受申請。
+
+兩次 POST 都使用 `application/x-www-form-urlencoded`，每人各自使用同一登入狀態下 GET 取得的 `formhash` 和自己的好友分組 `gid`。以下示範先由小葵按「送出」，再由小雨按「接受」。
+
+```http
+POST /source/plugin/yami_restful_api/v1/home.php?mod=spacecp&ac=friend&op=add&uid=456
+Content-Type: application/x-www-form-urlencoded
+
+formhash=demoA&gid=0&addsubmit=true&note=Hi
+```
+
+```http
+POST /source/plugin/yami_restful_api/v1/home.php?mod=spacecp&ac=friend&op=add&uid=123
+Content-Type: application/x-www-form-urlencoded
+
+formhash=demoB&gid=0&add2submit=true
+```
+
+SDK 會帶入 App 標頭和登入 Cookie。查看成功回應的 `FriendResponse.messageCode`，`request_has_been_sent` 表示已送出申請，`friends_add` 表示已成為好友。
+
+#### App 何時送出
+
+先呼叫 `client.home.spacecp.friend.get(AddFriendQuery(uid))`。已是好友時顯示「已加好友」，`hasOutgoingRequest == true` 時顯示「已送出」。如果 `canSubmit == false`，停用操作。此值也受到對方設定、黑名單和好友名額影響。
+
+收到對方申請時，`hasIncomingRequest == true` 且 `submitField == FriendSubmitField.Accept`。只有在使用者確認後才送出。以下範例使用剛剛讀取的表單，目標 UID 取自同一份回應。
+
+```kotlin
+import io.github.littlesurvival.YamiboClient
+import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.model.FriendSubmitField
+import io.github.littlesurvival.dto.payload.AddFriendPayload
+import io.github.littlesurvival.dto.query.AddFriendQuery
+import io.github.littlesurvival.dto.response.AddFriendResponse
+import io.github.littlesurvival.dto.response.FriendResponse
+
+suspend fun acceptFriend(client: YamiboClient, form: AddFriendResponse, groupId: Int): YamiboResult<FriendResponse> {
+    require(form.canSubmit && form.hasIncomingRequest == true)
+    require(form.submitField == FriendSubmitField.Accept)
+    return client.home.spacecp.friend.post(
+        AddFriendQuery(form.target.uid),
+        AddFriendPayload(requireNotNull(form.formHash), groupId = groupId, submitField = FriendSubmitField.Accept),
+    )
+}
+```
+
+主動申請沿用 `AddFriendPayload(hash, note, groupId)`。接收申請只送 `add2submit`，不夾帶新申請的附言。舊插件未回傳方向時，請勿把「尚未成為好友」當成已收到申請。
+
+### 看帖、編輯和發帖
+
+- 一般看帖維持 `ThreadQuery(tid)` 正序、`reverse = true` 倒序。也可指定 `orderType = ThreadOrder.Inherit` 沿用帖子設定，或用 `ThreadOrder.NativeAscending` 傳入原生正序值 `2`。後者只適用支援它的普通看帖接口。小說和漫畫仍使用 `ReaderQuery`。
+- 編輯自己的帖子時，先檢查 `post.permissions.canEdit == true`。用 `val query = EditPostQuery(fid, tid, pid)` 和 `client.forum.ajax.getpost.get(query)` 取得含 BBCode 的 `message` 與 `subject`。只有作者能取回原文。請保留附件標記，避免將畫面上的 `contentHtml` 存回去。確認後呼叫 `client.forum.post.edit.post(query, EditPostPayload(hash, message, subject))`，編輯回覆時可省略標題。
+- 發帖表單的 `allowPostTag == true` 時可傳 `NewThreadPayload.tags`。通知開關為 `allowNoticeAuthor`。發帖與回覆皆可指定 `bbCodeOff`、`smileyOff`、`parseUrlOff` 關閉相應解析。這些新參數預設省略，舊插件會拒絕不認識的欄位。
 
 ## 2.0.2 的版面清單
 

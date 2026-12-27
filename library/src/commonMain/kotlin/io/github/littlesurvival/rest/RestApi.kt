@@ -1,11 +1,15 @@
 package io.github.littlesurvival.rest
 
+import io.github.littlesurvival.rest.forum.ajax.getpost.GetPostApi
 import io.github.littlesurvival.rest.forum.forumdisplay.ForumDisplayApi
+import io.github.littlesurvival.rest.forum.image.ImageApi
 import io.github.littlesurvival.rest.forum.index.ForumIndexApi
+import io.github.littlesurvival.rest.forum.misc.comment.CommentApi
 import io.github.littlesurvival.rest.forum.misc.rate.RateApi
 import io.github.littlesurvival.rest.forum.misc.viewratings.ViewRatingsApi
 import io.github.littlesurvival.rest.forum.misc.viewvote.ViewVoteApi
 import io.github.littlesurvival.rest.forum.misc.votepoll.VotePollApi
+import io.github.littlesurvival.rest.forum.post.edit.EditPostApi
 import io.github.littlesurvival.rest.forum.post.newthread.NewThreadApi
 import io.github.littlesurvival.rest.forum.post.reply.ReplyApi
 import io.github.littlesurvival.rest.forum.redirect.findpost.FindPostApi
@@ -29,15 +33,22 @@ import io.github.littlesurvival.rest.search.forum.ForumSearchApi
 
 /** Names follow the plugin script/mod/selector hierarchy. Every leaf fixes its HTTP methods. */
 class ForumApi internal constructor(transport: RestTransport) {
+    val ajax = ForumAjaxApi(transport)
     val index = ForumIndexApi(transport)
     val forumdisplay = ForumDisplayApi(transport)
+    val image = ImageApi(transport)
     val viewthread = ViewThreadApi(transport)
     val post = ForumPostApi(transport)
     val redirect = ForumRedirectApi(transport)
     val misc = ForumMiscApi(transport)
 }
 
+class ForumAjaxApi internal constructor(transport: RestTransport) {
+    val getpost = GetPostApi(transport)
+}
+
 class ForumMiscApi internal constructor(transport: RestTransport) {
+    val comment = CommentApi(transport)
     val rate = RateApi(transport)
     val viewratings = ViewRatingsApi(transport)
     val viewvote = ViewVoteApi(transport)
@@ -57,6 +68,7 @@ class MiscApi internal constructor(transport: RestTransport) {
 }
 
 class ForumPostApi internal constructor(transport: RestTransport) {
+    val edit = EditPostApi(transport)
     val newthread = NewThreadApi(transport)
     val reply = ReplyApi(transport)
 }

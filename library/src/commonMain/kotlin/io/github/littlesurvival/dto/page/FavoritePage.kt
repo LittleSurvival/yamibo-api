@@ -26,4 +26,7 @@ data class FavoriteItem(
     val description: String,
     @SerialName("description_html") val descriptionHtml: String,
     @SerialName("dateline") val timeCreate: TimeInfo,
+    /** Only visible thread favorites include a display name. No author UID is supplied. */
+    @SerialName("author") val authorName: String? = null,
+    @SerialName("replies") val replyCount: Int? = null,
 )

@@ -1,3 +1,9 @@
+# v2.0.3
+
+- Read native favorite author names and reply counts, member topic previews, post edit permissions, findpost locations, poll state, rating requirements and friend request direction. Missing metadata stays nullable on older plugins.
+- Support accepting a friend request, loading the comment form, previewing an unused attachment by URL and editing an author's original post source. New posting switches are omitted by default. Ordinary thread reads can inherit the forum order or request Discuz's native ascending order.
+- **Recompile callers when upgrading from 2.0.2.** The public Kotlin constructors have new optional parameters.
+
 # v2.0.2
 
 - `ForumQuery(fid)` now sends `compact=1` by default. Compatible servers return smaller forum rows with the same pagination, visibility and navigation. Use `ForumQuery(fid, compact = false)` for full metadata. Older plugins that ignore the parameter still return full rows.

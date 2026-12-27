@@ -5,6 +5,7 @@ import io.github.littlesurvival.dto.page.ThreadPage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 
 internal val threadPageSerializer = ThreadPage.serializer().mapping {
     edit {
@@ -45,7 +46,12 @@ internal val threadPageSerializer = ThreadPage.serializer().mapping {
 private fun JsonObject.post(): JsonObject = edit {
     put("author", user())
     put("timeCreate", time())
-    put("permissions", fields("can_reply", "can_comment", "can_rate"))
+    put("permissions", buildJsonObject {
+        put("can_reply", required("can_reply"))
+        put("can_comment", required("can_comment"))
+        put("can_rate", required("can_rate"))
+        this@post["can_edit"]?.let { put("can_edit", it) }
+    })
     if (get("comment_summary") == JsonArray(emptyList())) put("comment_summary", JsonNull)
     rows("comments") {
         edit {

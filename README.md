@@ -1,14 +1,14 @@
 # yamibo-api
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-blue.svg)](https://kotlinlang.org/docs/multiplatform.html)
-![SDK 2.0.2](https://img.shields.io/badge/SDK-2.0.2-blue.svg)
+![SDK 2.0.3](https://img.shields.io/badge/SDK-2.0.3-blue.svg)
 
 [English](#english-version) | [中文](#traditional-chinese-version) | [REST App Integration Guide · App 整合指南](docs/rest-app-guide.md)
 ---
 <h2 id="english-version"> </h2>
 `yamibo-api` is a Kotlin Multiplatform client for the Yamibo REST plugins. Android, iOS and JVM callers share typed JSON responses and session management.
 
-> **2.0.2 uses compact forum lists by default.** Recompile callers and handle nullable `ThreadListing` fields. Use `ForumQuery(fid, compact = false)` for full metadata. See the [migration guide](docs/rest-app-guide.md) for earlier DTO changes.
+> **2.0.3 adds favorite details, friend request actions and post editing.** Recompile callers after upgrading. The [integration guide](docs/rest-app-guide.md) shows how to use the new fields and handle older plugin responses. Forum lists still use compact mode by default.
 
 ### ✨ Features
 * **Kotlin Multiplatform (KMP):** Supports Android, iOS, and JVM out of the box using Ktor.
@@ -137,7 +137,7 @@ A successful browser check permits one GET retry. A POST is never replayed. Hand
 <br>
 這是一個為 Yamibo 百合會論壇設計的 Kotlin Multiplatform (KMP) 客戶端函式庫。`yamibo-api` 處理網路請求、Cookie 工作階段及 REST JSON 解碼，為 Android、iOS 和 JVM 提供強型別的 Kotlin 資料傳輸物件 (DTO)。
 
-> **2.0.2 預設使用精簡版面清單。** 請重新編譯並處理 `ThreadListing` 可為空的欄位。完整資料可用 `ForumQuery(fid, compact = false)`。舊版 DTO 的升級方式見[遷移指南](docs/rest-app-guide.md)。
+> **2.0.3 新增收藏詳情、好友申請操作與帖子編輯。** 升級後請重新編譯 App。新欄位用法與舊插件的相容方式見[整合指南](docs/rest-app-guide.md)。版面清單仍預設使用精簡模式。
 
 ### ✨ 核心特性
 * **跨平台支援 (KMP)：** 透過 Ktor 網路框架，開箱即支援 Android、iOS 以及 JVM 等不同受眾。

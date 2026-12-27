@@ -9,6 +9,7 @@ import io.github.littlesurvival.dto.page.UserSpaceBlogPage
 import io.github.littlesurvival.dto.page.UserSpaceThreadPage
 import io.github.littlesurvival.dto.value.AttachmentId
 import io.github.littlesurvival.dto.value.PollOptionId
+import io.github.littlesurvival.dto.value.PostId
 import io.github.littlesurvival.dto.value.TagId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.dto.value.UserId
@@ -98,7 +99,84 @@ class V1ResponseModelTest {
         val item = page.items.single()
         assertEquals(18, item.favoriteId.value)
         assertEquals(FavoriteTarget.Thread(ThreadId(3)), item.target)
+        assertNull(item.authorName)
+        assertNull(item.replyCount)
         assertEquals(page, Json.decodeFromString<FavoritePage>(Json.encodeToString(page)))
+    }
+
+    @Test
+    fun aHiddenFavoriteHasNoMetadataWhileAVisibleThreadCanHaveZeroReplies() {
+        val source = data("favorite")
+        val item = source.getValue("items").jsonArray.single().jsonObject
+        val items = JsonArray(listOf(
+            JsonObject(item + mapOf("author" to JsonPrimitive("小葵"), "replies" to JsonPrimitive(0))),
+            JsonObject(item + mapOf("author" to JsonNull, "replies" to JsonNull, "target_id" to JsonPrimitive(4))),
+        ))
+        val page = json.decodeFromJsonElement(favoritePageSerializer, JsonObject(source + ("items" to items)))
+        assertEquals("小葵", page.items.first().authorName)
+        assertEquals(0, page.items.first().replyCount)
+        assertNull(page.items.last().authorName)
+        assertNull(page.items.last().replyCount)
+    }
+
+    @Test
+    fun memberTopicsKeepPreviewUrlsWhileReplyGroupsOnlyCarryTheHighlight() {
+        val source = data("space-thread")
+        val thread = source.getValue("threads").jsonArray.first().jsonObject
+        val style = "font-weight: bold;color: #EE1B2E"
+        val url = "https://forum.example/bbs/source/plugin/yami_restful_api/v1/forum.php?mod=image&aid=22&size=300x300"
+        val highlighted = JsonObject(thread + ("highlight_css" to JsonPrimitive(style)))
+        val topic = JsonObject(highlighted + ("images" to JsonArray(listOf(JsonPrimitive(url)))))
+        val group = buildJsonObject {
+            put("thread", highlighted)
+            put("posts", JsonArray(emptyList()))
+        }
+        val topics = json.decodeFromJsonElement<UserSpaceThreadPage>(
+            JsonObject(source + ("threads" to JsonArray(listOf(topic)))),
+        )
+        val replies = json.decodeFromJsonElement<UserSpaceThreadPage>(JsonObject(source + mapOf(
+            "type" to JsonPrimitive("reply"), "threads" to JsonArray(emptyList()), "replies" to JsonArray(listOf(group)),
+        )))
+        assertEquals(listOf(url), topics.threads.single().images)
+        assertEquals(style, topics.threads.single().highlightCss)
+        assertEquals(style, replies.replies.single().thread.highlightCss)
+        assertNull(replies.replies.single().thread.images)
+    }
+
+    @Test
+    fun anonymousEditingUsesTheServerDecisionAndFindpostRetainsItsLocation() {
+        val source = data("viewthread")
+        val row = source.getValue("posts").jsonArray.first().jsonObject
+        val anonymous = row + mapOf(
+            "authorid" to JsonPrimitive(0), "author" to JsonPrimitive("匿名"), "anonymous" to JsonPrimitive(true),
+        )
+        for (permission in listOf(true, false, null)) {
+            val post = JsonObject(if (permission == null) anonymous else anonymous + ("can_edit" to JsonPrimitive(permission)))
+            val page = json.decodeFromJsonElement(threadPageSerializer, JsonObject(source + mapOf(
+                "posts" to JsonArray(listOf(post)), "located_pid" to row.getValue("pid"), "located_page" to JsonPrimitive(1),
+            )))
+            assertEquals(UserId(0), page.posts.single().author.uid)
+            assertEquals(permission, page.posts.single().permissions.canEdit)
+            assertEquals(PostId(3), page.locatedPostId)
+            assertEquals(page.pagination.page, page.locatedPage)
+            assertEquals(page, Json.decodeFromString<ThreadPage>(Json.encodeToString(page)))
+        }
+    }
+
+    @Test
+    fun aVoteCanBeRecordedOnAnUnlimitedPollWithHiddenTotals() {
+        val special = json.parseToJsonElement("""{"type":"poll","poll":{
+            "multiple":false,"max_choices":1,"voters_count":10,"results_visible":false,"can_vote":true,
+            "expiration_timestamp":0,"has_voted":true,"is_expired":false,"overt":true,
+            "options":[{"polloptionid":8,"polloption":"甲","votes":null,"percent":null,"image":null,"color":"#AB1234"}]}}""")
+        val page = json.decodeFromJsonElement(threadPageSerializer, JsonObject(data("viewthread") + ("special" to special)))
+        val poll = assertNotNull(page.special?.poll)
+        assertEquals(0L, poll.expirationTimestamp)
+        assertEquals(true, poll.hasVoted)
+        assertEquals(false, poll.isExpired)
+        assertEquals(true, poll.publicVoters)
+        assertEquals("#AB1234", poll.options.single().color)
+        assertNull(poll.options.single().votes)
     }
 
     @Test
@@ -111,6 +189,10 @@ class V1ResponseModelTest {
         val response = json.decodeFromJsonElement(threadPageSerializer, JsonObject(data + ("special" to hiddenPoll)))
         val poll = assertNotNull(response.special?.poll)
         assertFalse(poll.resultsVisible)
+        assertNull(poll.hasVoted)
+        assertNull(poll.isExpired)
+        assertNull(poll.publicVoters)
+        assertNull(poll.options.single().color)
         assertEquals(4294967295L, poll.expirationTimestamp)
         assertEquals(PollOptionId(8), poll.options.single().id)
         assertNull(poll.options.single().votes)

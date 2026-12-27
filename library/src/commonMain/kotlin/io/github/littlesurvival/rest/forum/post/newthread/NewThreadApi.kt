@@ -8,6 +8,7 @@ import io.github.littlesurvival.dto.response.NewThreadResponse
 import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.codec.newThreadSerializer
 import io.github.littlesurvival.rest.parameters
+import io.github.littlesurvival.rest.postFormatting
 import io.github.littlesurvival.rest.route
 import io.github.littlesurvival.rest.verification
 import io.ktor.http.Parameters
@@ -27,6 +28,9 @@ class NewThreadApi internal constructor(private val transport: RestTransport) {
             append("usesig", if (payload.useSignature) "1" else "0")
             payload.typeId?.let { append("typeid", it.value.toString()) }
             payload.readPermission?.let { append("readperm", it.toString()) }
+            payload.tags?.let { append("tags", it) }
+            payload.allowNoticeAuthor?.let { append("allownoticeauthor", if (it) "1" else "0") }
+            postFormatting(payload.bbCodeOff, payload.smileyOff, payload.parseUrlOff)
             verification(payload.verification)
             payload.poll?.let { poll ->
                 poll.options.forEach { append("polloption[]", it) }

@@ -81,11 +81,7 @@ internal actual fun PlatformNoxWebView(
                         "${ClientCookieStore.NOX_COOKIE_NAME}=; Max-Age=0; Path=/; Secure",
                     )
                 }
-                ClientCookieStore.withoutNox(request.cookieHeader)
-                    .split(';')
-                    .map(String::trim)
-                    .filter(String::isNotEmpty)
-                    .forEach { cookies.setCookie(YAMIBO_ORIGIN, it) }
+                // Android's CookieManager is shared with other app WebViews. Never seed SDK login cookies.
                 cookies.flush()
 
                 val poller = object : Runnable {
@@ -97,7 +93,7 @@ internal actual fun PlatformNoxWebView(
                         if (nox != null && nox != lastSubmittedNox) {
                             lastSubmittedNox = nox
                             stopLoading()
-                            onCookieHeader(header)
+                            onCookieHeader("${ClientCookieStore.NOX_COOKIE_NAME}=$nox")
                             return
                         }
                         if (webViewState.value === this@webView) {
@@ -109,7 +105,10 @@ internal actual fun PlatformNoxWebView(
 
                 webViewClient = object : WebViewClient() {
                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                        if (!isAllowedYamiboUrl(url)) onError()
+                        if (!isAllowedYamiboUrl(url)) {
+                            view?.stopLoading()
+                            onError()
+                        }
                     }
 
                     override fun shouldOverrideUrlLoading(
@@ -133,6 +132,10 @@ internal actual fun PlatformNoxWebView(
                         resultMsg: Message?,
                     ): Boolean = false
                 }
+                if (!isAllowedYamiboUrl(request.url)) {
+                    onError()
+                    return@webView
+                }
                 loadUrl(request.url)
                 postDelayed(poller, COOKIE_POLL_INTERVAL_MILLIS)
             }
@@ -144,7 +147,8 @@ internal actual fun PlatformNoxWebView(
 private fun isAllowedYamiboUrl(rawUrl: String?): Boolean {
     val uri = rawUrl?.let(Uri::parse) ?: return false
     return uri.scheme.equals("https", ignoreCase = true) &&
-        uri.host.equals(YAMIBO_HOST, ignoreCase = true)
+        (uri.encodedAuthority.equals(YAMIBO_HOST, ignoreCase = true) ||
+            uri.encodedAuthority.equals("$YAMIBO_HOST:443", ignoreCase = true))
 }
 
 private const val YAMIBO_HOST = "bbs.yamibo.com"

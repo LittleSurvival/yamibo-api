@@ -36,10 +36,9 @@ internal class WafBrowserRequest(
     val statusCode: Int,
     val url: String,
     val userAgent: String,
-    val cookieHeader: String,
 ) {
     override fun toString(): String =
-        "WafBrowserRequest(id=$id, provider=$provider, statusCode=$statusCode, url=$url)"
+        "WafBrowserRequest(id=$id, provider=$provider, statusCode=$statusCode)"
 }
 
 internal sealed interface WafHostState {
@@ -52,6 +51,6 @@ internal sealed interface WafHostState {
 }
 
 internal sealed interface WafResolution {
-    data object Verified : WafResolution
+    class Verified(val noxVersion: Long) : WafResolution
     data class Unavailable(val disposition: WafRecoveryDisposition) : WafResolution
 }

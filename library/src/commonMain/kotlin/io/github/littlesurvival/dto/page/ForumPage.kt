@@ -4,6 +4,7 @@ import io.github.littlesurvival.dto.model.ForumPagination
 import io.github.littlesurvival.dto.model.ForumStats
 import io.github.littlesurvival.dto.model.ForumSummary
 import io.github.littlesurvival.dto.model.PlatformInfo
+import io.github.littlesurvival.dto.model.RequiredPermissionFlag
 import io.github.littlesurvival.dto.model.ThreadSummary
 import io.github.littlesurvival.dto.model.TimeInfo
 import io.github.littlesurvival.dto.model.User
@@ -145,23 +146,36 @@ data class LiveThread(
     @SerialName("subject") val title: String,
     val author: User,
     @SerialName("message_excerpt_html") val messageExcerptHtml: String,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_reply") val canReply: Boolean,
     val url: String,
 )
 
 @Serializable
 data class ForumPermissions(
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_view") val canView: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_thread") val canPostThread: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_normal_thread") val canPostNormalThread: Boolean,
     @SerialName("requires_special_thread") val requiresSpecialThread: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_reply") val canReply: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_attachment") val canPostAttachment: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_moderate") val canModerate: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_fast_post") val canFastPost: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_poll") val canPostPoll: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_trade") val canPostTrade: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_reward") val canPostReward: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_activity") val canPostActivity: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_post_debate") val canPostDebate: Boolean,
 )

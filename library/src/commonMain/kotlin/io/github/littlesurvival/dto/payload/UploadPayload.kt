@@ -23,6 +23,15 @@ class UploadPayload(
     val albumId: AlbumId? = null,
     val title: String? = null,
     val categoryId: AlbumCategoryId? = null,
+    /** Create a public album or reuse a same-name album with its existing privacy settings. */
+    val newAlbumName: String? = null,
 ) {
-    init { require(formHash.value.isNotBlank()) }
+    init {
+        require(formHash.value.isNotBlank())
+        if (newAlbumName != null) {
+            require(albumId == null)
+            validateAlbumName(newAlbumName)
+            require(categoryId == null || categoryId.value <= 65535)
+        }
+    }
 }

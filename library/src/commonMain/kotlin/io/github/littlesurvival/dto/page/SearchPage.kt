@@ -16,4 +16,6 @@ data class SearchPage(
     @SerialName("forum_id") val forumId: ForumId?,
     val pagination: ListPagination,
     val threads: List<ThreadSummary>,
-)
+) {
+    override fun toString() = "SearchPage(searchId=$searchId, page=${pagination.page})"
+}

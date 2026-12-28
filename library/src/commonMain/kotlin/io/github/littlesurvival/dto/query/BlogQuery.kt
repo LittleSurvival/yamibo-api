@@ -1,6 +1,7 @@
 package io.github.littlesurvival.dto.query
 
 import io.github.littlesurvival.dto.value.BlogClassId
+import io.github.littlesurvival.dto.value.BlogCommentId
 import io.github.littlesurvival.dto.value.BlogId
 import io.github.littlesurvival.dto.value.UserId
 
@@ -32,7 +33,9 @@ data class BlogDetailQuery(val blogId: BlogId, val userId: UserId? = null, val p
     }
 }
 
-data class BlogCommentQuery(val blogId: BlogId)
+data class BlogCommentQuery(val blogId: BlogId, val replyTo: BlogCommentId? = null) {
+    init { require(blogId.value > 0 && (replyTo == null || replyTo.value > 0)) }
+}
 
 data class EditBlogQuery(val blogId: BlogId) { init { require(blogId.value > 0) } }
 

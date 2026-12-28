@@ -29,8 +29,8 @@ fun YamiboWafChallengeHost(
 
 /**
  * Supplies an application-owned browser on platforms without a built-in WebView (for example JVM).
- * The browser must use an isolated, ephemeral cookie context for each session, seed cookies only
- * for the trusted Yamibo origin, and dispose that context when this content leaves composition.
+ * Open only the trusted probe URL in an isolated, ephemeral browser context without login cookies.
+ * Dispose that context when this content leaves composition.
  * Never render untrusted external navigation with the session's cookies or persist its clearance.
  * Request coordination, cookie verification and replay policy remain owned by the client.
  */
@@ -76,7 +76,6 @@ private fun WafChallengeHost(
                 WafBrowserSession(
                     url = request.url,
                     userAgent = request.userAgent,
-                    cookieHeader = request.cookieHeader,
                     submit = { client.wafCoordinator.submitCookie(request.id, it) },
                     fail = { client.wafCoordinator.fail(request.id, WafRecoveryDisposition.VERIFICATION_FAILED) },
                     cancel = { client.wafCoordinator.cancel(request.id) },

@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "view": "announcements",
+    "viewer": {
+      "uid": 2,
+      "username": "example",
+      "groupid": 12,
+      "is_logged_in": true,
+      "is_admin": false
+    },
+    "unread_count": 2,
+    "pagination": {
+      "page": 1,
+      "page_size": 15,
+      "total": 2,
+      "total_pages": 1,
+      "returned": 2,
+      "has_more": false
+    },
+    "announcements": [
+      {
+        "gpmid": 6,
+        "author": null,
+        "dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        },
+        "is_unread": true,
+        "preview": "sample"
+      },
+      {
+        "gpmid": 5,
+        "author": {
+          "uid": 1,
+          "username": "example",
+          "avatar_url": "https://forum.example/avatar",
+          "profile_url": "https://forum.example/user"
+        },
+        "dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        },
+        "is_unread": true,
+        "preview": "sample"
+      }
+    ]
+  }
+}

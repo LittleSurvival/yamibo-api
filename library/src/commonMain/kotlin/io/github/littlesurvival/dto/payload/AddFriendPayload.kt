@@ -9,5 +9,7 @@ data class AddFriendPayload(
     val groupId: Int = 0,
     val submitField: FriendSubmitField = FriendSubmitField.Request,
 ) {
-    init { require(formHash.value.isNotBlank() && groupId >= 0) }
+    init { require(formHash.value.isNotBlank() && groupId in 0..65535) }
+
+    override fun toString(): String = "AddFriendPayload(****)"
 }

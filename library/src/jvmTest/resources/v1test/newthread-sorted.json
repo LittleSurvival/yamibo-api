@@ -1,0 +1,181 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "allow_post_tag": false,
+    "attachments": {
+      "allowed": true,
+      "extensions": [
+        "chm",
+        "pdf",
+        "zip",
+        "rar",
+        "tar",
+        "gz",
+        "bzip2",
+        "gif",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "files_allowed": true,
+      "images_allowed": true,
+      "max_count": 0,
+      "max_size": 1024000,
+      "remaining_bytes": null,
+      "remaining_count": null,
+      "unused": [
+        {
+          "aid": 167,
+          "description": "",
+          "ext": "png",
+          "filename": "example.png",
+          "filesize": 98,
+          "is_image": true,
+          "price": 0,
+          "readperm": 0
+        }
+      ],
+      "upload_supported": true,
+      "upload_url": "https://forum.example/source/plugin/yami_restful_api/v1/misc.php?mod=swfupload&action=swfupload&operation=upload&fid=2"
+    },
+    "captcha": {
+      "seccode": false,
+      "seccode_on_demand": false,
+      "seccode_url": "",
+      "seccodehash": "",
+      "seccodemodid": "forum::post",
+      "secqaa": false,
+      "secqaa_question": "",
+      "secqaahash": ""
+    },
+    "draft": {
+      "allow_save": true,
+      "max_count": 0
+    },
+    "editor": {
+      "allowanonymous": true,
+      "allowbbcode": true,
+      "allowhidecode": false,
+      "allowhtml": false,
+      "allowimgcode": true,
+      "allowmediacode": false,
+      "allowsetattachperm": false,
+      "allowsetreadperm": false,
+      "allowsmilies": true,
+      "maxprice": 10
+    },
+    "forum": {
+      "fid": 2,
+      "name": "默认版块",
+      "url": "https://forum.example/forum.php?mod=forumdisplay&fid=2"
+    },
+    "limits": {
+      "max_poll_options": 20,
+      "max_post": 10000,
+      "max_subject": 80,
+      "min_post": 10,
+      "min_subject": 1
+    },
+    "modes": {
+      "normal": {
+        "allowed": false,
+        "reason": "structured_thread_sort_required",
+        "special": 0
+      },
+      "poll": {
+        "allowed": true,
+        "reason": null,
+        "special": 1
+      },
+      "sorted": {
+        "allowed": true,
+        "reason": null,
+        "special": 0
+      }
+    },
+    "operation": "newthread",
+    "poll": {
+      "expiration_unit": "days",
+      "max_choices": 20,
+      "max_expiration": 28894,
+      "max_options": 20,
+      "min_options": 2,
+      "supports_images": false
+    },
+    "readperm": {
+      "allow_set": false,
+      "options": [
+        {
+          "groups": [
+            {
+              "groupid": 0,
+              "name": "不限"
+            }
+          ],
+          "readaccess": 0
+        }
+      ]
+    },
+    "special": 0,
+    "threadsort_required": true,
+    "threadsorts": [
+      {
+        "fields": [
+          {
+            "choices": [],
+            "identifier": "bookname",
+            "max": null,
+            "max_bytes": 12,
+            "min": null,
+            "required": true,
+            "title": "Book",
+            "type": "text"
+          },
+          {
+            "choices": [],
+            "identifier": "pages",
+            "max": 99,
+            "max_bytes": 0,
+            "min": 1,
+            "required": true,
+            "title": "Pages",
+            "type": "number"
+          },
+          {
+            "choices": [
+              {
+                "label": "A",
+                "value": "1"
+              },
+              {
+                "label": "B",
+                "value": "2"
+              }
+            ],
+            "identifier": "edition",
+            "max": null,
+            "max_bytes": 0,
+            "min": null,
+            "required": true,
+            "title": "Edition",
+            "type": "radio"
+          }
+        ],
+        "name": "Books",
+        "sortid": 51252,
+        "supported": true
+      }
+    ],
+    "threadtype_required": false,
+    "threadtypes": [],
+    "view": "post_compose",
+    "viewer": {
+      "groupid": 12,
+      "is_admin": false,
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "fixture"
+    }
+  },
+  "success": true
+}

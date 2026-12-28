@@ -2,7 +2,12 @@ package io.github.littlesurvival.v1test
 
 import io.github.littlesurvival.YamiboClient.AppPlatform
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.dto.payload.ForumAttachmentUploadPayload
+import io.github.littlesurvival.dto.payload.UploadFile
+import io.github.littlesurvival.dto.query.ForumAttachmentUploadQuery
+import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.fetch.FetchFactory
+import io.github.littlesurvival.rest.MiscApi
 import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.route
 import io.github.littlesurvival.waf.*
@@ -12,10 +17,14 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.*
+import io.ktor.http.content.OutgoingContent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.*
 
 class V1TransportBoundaryTest {
@@ -91,6 +100,59 @@ class V1TransportBoundaryTest {
     }
 
     @Test
+    fun changingLoginDuringDecodingDiscardsAnOtherwiseSuccessfulPage(): Unit = runBlocking {
+        fixture { respond(success) }.use { f ->
+            val serializer = object : KSerializer<String> by String.serializer() {
+                override fun deserialize(decoder: Decoder): String {
+                    val text = decoder.decodeString()
+                    f.fetcher.cookieStore.clearAuthenticationCookies()
+                    return text
+                }
+            }
+            assertIs<YamiboResult.Failure>(f.transport.get(endpoint, serializer))
+        }
+    }
+
+    @Test
+    fun failedReplayCannotEraseClearanceImportedDuringTheRequest(): Unit = runBlocking {
+        val first = testHash().value
+        val fresh = testHash().value
+        var attempts = 0
+        lateinit var cookies: ClientCookieStore
+        fixture(recovery = true) { request ->
+            when (++attempts) {
+                2 -> {
+                    assertTrue(first in request.headers[HttpHeaders.Cookie].orEmpty())
+                    assertFalse(first in cookies.currentHeader().orEmpty())
+                    return@fixture respond("ok")
+                }
+                3 -> cookies.importCookies("auth=synthetic; nox_jst_v1=$fresh", currentEpochMillis())
+            }
+            respond("<script>window.__noxExpire=30</script>", HttpStatusCode.MethodNotAllowed)
+        }.use { f ->
+            cookies = f.fetcher.cookieStore
+            val page = async { f.transport.get(endpoint, String.serializer()) }
+            val state = withTimeout(2_000L) { f.coordinator.hostState.filterIsInstance<WafHostState.Verifying>().first() }
+            f.coordinator.submitCookie(state.request.id, "nox_jst_v1=$first")
+            assertIs<YamiboResult.WafChallenge>(page.await())
+            assertEquals(3, attempts)
+            assertTrue(fresh in cookies.currentHeader().orEmpty())
+        }
+    }
+
+    @Test
+    fun diagnosticsOmitChallengeUrlsResponseDetailsAndTransportExceptions() {
+        val marker = testHash().value
+        val url = "https://bbs.yamibo.com/?idhash=$marker"
+        val browser = WafBrowserRequest(1, WafProvider.BAIDU_NOX, 405, url, marker)
+        val failures = listOf(YamiboResult.WafChallenge(405, url),
+            YamiboResult.Failure("failed", IllegalStateException(marker)),
+            YamiboResult.ApiFailure(400, "invalid", "denied", JsonPrimitive(marker)))
+        assertFalse(marker in browser.toString())
+        for (result in failures) assertFalse(marker in result.toString())
+    }
+
+    @Test
     fun failedAndCancelledPostsAreNeverRetried(): Unit = runBlocking {
         var attempts = 0
         fixture { attempts++; throw java.io.IOException("connection lost after send") }.use {
@@ -123,6 +185,7 @@ class V1TransportBoundaryTest {
                     else fixture.transport.get(endpoint, String.serializer())
                 }
                 val challenge = withTimeout(2_000L) { fixture.coordinator.hostState.filterIsInstance<WafHostState.Verifying>().first() }
+                assertEquals("https://bbs.yamibo.com/", challenge.request.url)
                 fixture.coordinator.submitCookie(challenge.request.id, "nox_jst_v1=synthetic-clearance")
                 if (write) {
                     assertEquals(WafRecoveryDisposition.REPLAY_NOT_ALLOWED, assertIs<YamiboResult.WafChallenge>(result.await()).recoveryDisposition)
@@ -134,6 +197,7 @@ class V1TransportBoundaryTest {
                     assertTrue(requests.last().headers[HttpHeaders.Cookie].orEmpty().contains("nox_jst_v1=synthetic-clearance"))
                 }
                 assertEquals("https://bbs.yamibo.com/", requests[1].url.toString())
+                assertTrue("auth=synthetic" in requests[1].headers[HttpHeaders.Cookie].orEmpty())
                 for ((index, request) in requests.withIndex()) {
                     // The WAF probe is a regular website GET. Only the REST calls identify the app.
                     assertEquals(if (index == 1) null else "app", request.headers["Yamibo-Client"])
@@ -141,6 +205,73 @@ class V1TransportBoundaryTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun aVerifiedChallengeNeverReplaysAnUploadOrCopiesItsBodyToTheProbe(): Unit = runBlocking {
+        var attempts = 0
+        val hash = testHash()
+        val payload = ForumAttachmentUploadPayload(hash, UploadFile("sample.png", byteArrayOf(1, 2, 3)))
+        fixture(recovery = true) { request ->
+            when (++attempts) {
+                1 -> {
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals(ContentType.MultiPart.FormData, request.body.contentType?.withoutParameters())
+                    respond("<script>window.__noxExpire=30</script>", HttpStatusCode.MethodNotAllowed)
+                }
+                2 -> {
+                    assertEquals(HttpMethod.Get, request.method)
+                    assertTrue(request.url.toString() == "https://bbs.yamibo.com/")
+                    assertIs<OutgoingContent.NoContent>(request.body)
+                    assertNull(request.headers["Yamibo-Client"])
+                    respond("verified")
+                }
+                else -> fail("Upload repeated")
+            }
+        }.use { f ->
+            val result = async { MiscApi(f.transport).swfupload.post(ForumAttachmentUploadQuery(ForumId(2)), payload) }
+            val challenge = withTimeout(2_000L) { f.coordinator.hostState.filterIsInstance<WafHostState.Verifying>().first() }
+            f.coordinator.submitCookie(challenge.request.id, "nox_jst_v1=${testHash().value}")
+            val outcome = assertIs<YamiboResult.WafChallenge>(result.await())
+            assertEquals(WafRecoveryDisposition.REPLAY_NOT_ALLOWED, outcome.recoveryDisposition)
+        }
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun changingLoginInsideTheProbeCannotRetryAProtectedGetWithTheNewAccount(): Unit = runBlocking {
+        val candidate = testHash().value
+        val newLogin = "auth=${testHash().value}"
+        val grant = "site_postpw_42=" + testHash().value.replace("-", "")
+        lateinit var store: ClientCookieStore
+        var attempts = 0
+        fixture(recovery = true) { request ->
+            val header = request.headers[HttpHeaders.Cookie].orEmpty()
+            when (++attempts) {
+                1 -> {
+                    assertTrue(grant in header && candidate !in header)
+                    respond("<script>window.__noxExpire=30</script>", HttpStatusCode.MethodNotAllowed)
+                }
+                2 -> {
+                    assertTrue(candidate in header && grant !in header)
+                    store.setAuthenticationCookies(newLogin)
+                    respond("verified")
+                }
+                else -> fail("Old request repeated under a new account")
+            }
+        }.use { f ->
+            store = f.fetcher.cookieStore
+            assertTrue(store.receive(store.openSession(), Url("https://bbs.yamibo.com/forum.php"),
+                listOf("$grant; Path=/"), DiscuzGrant.post(6, 42)))
+            val result = async {
+                f.transport.get(route("forum", "mod" to "viewthread"), String.serializer(), parametersOf("tid", "6"))
+            }
+            val challenge = withTimeout(2_000L) { f.coordinator.hostState.filterIsInstance<WafHostState.Verifying>().first() }
+            f.coordinator.submitCookie(challenge.request.id, "nox_jst_v1=$candidate")
+            assertIs<YamiboResult.Failure>(result.await())
+            assertTrue(store.currentHeader() == newLogin)
+        }
+        assertEquals(2, attempts)
     }
 
     @Test

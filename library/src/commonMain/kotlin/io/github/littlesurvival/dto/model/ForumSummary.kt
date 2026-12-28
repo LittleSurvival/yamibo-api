@@ -38,6 +38,7 @@ data class ForumSummary(
     @SerialName("is_moderator") val isModerator: Boolean? = null,
     @SerialName("is_private") val isPrivate: Boolean? = null,
     val permission: Int? = null,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("can_view") val canView: Boolean? = null,
     val moderators: List<String>? = null,
     @SerialName("last_post") @JsonNames("lastpost") val lastPost: ForumLastPost? = null,

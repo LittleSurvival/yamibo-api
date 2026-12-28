@@ -1,0 +1,82 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "view": "list",
+    "viewer": {
+      "uid": 2,
+      "username": "example",
+      "groupid": 12,
+      "is_logged_in": true,
+      "is_admin": false
+    },
+    "target": null,
+    "conversation_id": null,
+    "unread_count": 3,
+    "pagination": {
+      "page": 1,
+      "page_size": 15,
+      "total": 3,
+      "total_pages": 1,
+      "returned": 3,
+      "has_more": false
+    },
+    "conversations": [
+      {
+        "pmid": 18,
+        "plid": 18,
+        "pmtype": 1,
+        "target": {
+          "uid": 5,
+          "username": "example",
+          "avatar_url": "https://forum.example/avatar",
+          "profile_url": "https://forum.example/user"
+        },
+        "subject": "sample",
+        "last_message": "example",
+        "last_dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        },
+        "unread_count": 1
+      },
+      {
+        "pmid": 19,
+        "plid": 19,
+        "pmtype": 1,
+        "target": {
+          "uid": 4,
+          "username": "example",
+          "avatar_url": "https://forum.example/avatar",
+          "profile_url": "https://forum.example/user"
+        },
+        "subject": "sample",
+        "last_message": "example",
+        "last_dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        },
+        "unread_count": 1
+      },
+      {
+        "pmid": 20,
+        "plid": 20,
+        "pmtype": 2,
+        "target": {
+          "uid": 0,
+          "username": "example",
+          "avatar_url": "https://forum.example/avatar",
+          "profile_url": "https://forum.example/user"
+        },
+        "subject": "sample",
+        "last_message": "example",
+        "last_dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        },
+        "unread_count": 0
+      }
+    ],
+    "messages": []
+  }
+}

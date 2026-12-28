@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "view": "group",
+    "viewer": {
+      "uid": 2,
+      "username": "example",
+      "groupid": 12,
+      "is_logged_in": true,
+      "is_admin": false
+    },
+    "target": null,
+    "conversation_id": 151,
+    "unread_count": null,
+    "pagination": {
+      "page": 1,
+      "page_size": 50,
+      "total": 51,
+      "total_pages": 2,
+      "returned": 1,
+      "has_more": true
+    },
+    "conversations": [],
+    "messages": [
+      {
+        "pmid": 151,
+        "author": {
+          "uid": 1,
+          "username": "example",
+          "avatar_url": "https://forum.example/avatar",
+          "profile_url": "https://forum.example/user"
+        },
+        "is_self": false,
+        "content_html": "<b>example</b>",
+        "content_text": "example",
+        "dateline": {
+          "timestamp": 1798460444,
+          "datetime": "2026-12-28 20:20:44"
+        }
+      }
+    ],
+    "plid": 20,
+    "subject": "sample"
+  }
+}

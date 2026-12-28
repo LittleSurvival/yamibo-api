@@ -83,7 +83,9 @@ data class ThreadListing(
     val hidden: Boolean? = null,
     @SerialName("hidden_value") val hiddenValue: Int? = null,
     val pages: Int? = null,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("can_preview") val canPreview: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("can_moderate") val canModerate: Boolean? = null,
 )
 

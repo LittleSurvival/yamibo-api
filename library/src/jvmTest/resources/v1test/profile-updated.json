@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "operation": "profile",
+    "message_code": "do_success",
+    "message": "操作成功 ",
+    "identifiers": [],
+    "values": [],
+    "updated": ["sightml", "bio", "field1", "field3", "birthyear", "privacy[interest]"],
+    "pending": ["field5"]
+  }
+}

@@ -20,10 +20,14 @@ data class ReplyComposeResponse(
     val captcha: PostCaptcha,
     val quote: ReplyQuote?,
     @SerialName("formhash") val formHash: FormHash,
-)
+) {
+    override fun toString(): String = "ReplyComposeResponse(****)"
+}
 
 @Serializable
 data class ReplyLimits(@SerialName("min_post") val minPost: Int, @SerialName("max_post") val maxPost: Int)
 
 @Serializable
-data class ReplyQuote(val pid: PostId, val bbcode: String, val html: String, @SerialName("author") val authorName: String)
+data class ReplyQuote(val pid: PostId, val bbcode: String, val html: String, @SerialName("author") val authorName: String) {
+    override fun toString(): String = "ReplyQuote(pid=$pid)"
+}

@@ -1,6 +1,9 @@
 package io.github.littlesurvival.waf
 
+import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
@@ -12,8 +15,44 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class WafChallengeCoordinatorTest {
+    @Test
+    fun changeOfLoginCancelsTheOldBrowserAndDoesNotShareItsVerification(): Unit = runBlocking {
+        val store = ClientCookieStore()
+        val coordinator = WafChallengeCoordinator(WafRecoveryConfig(challengeTimeoutMillis = 3_000), store)
+        val firstClearance = UUID.randomUUID().toString()
+        val secondClearance = UUID.randomUUID().toString()
+        store.setAuthenticationCookies("auth=${UUID.randomUUID()}")
+        coordinator.setHostAvailability(mounted = true, isForeground = true)
+        val verifying = CompletableDeferred<Unit>()
+        val first = async {
+            coordinator.resolveRequest {
+                verifying.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        val old = coordinator.awaitVerification().request
+        coordinator.submitCookie(old.id, "nox_jst_v1=$firstClearance")
+        withTimeout(2_000L) { verifying.await() }
+        assertFalse(firstClearance in store.currentHeader().orEmpty())
+
+        store.setAuthenticationCookies("auth=${UUID.randomUUID()}")
+        coordinator.authenticationChanged()
+        val rejected = withTimeout(2_000L) { assertIs<WafResolution.Unavailable>(first.await()) }
+        assertEquals(WafRecoveryDisposition.CANCELLED, rejected.disposition)
+        val second = async { coordinator.resolveRequest { true } }
+        val next = coordinator.awaitVerification().request
+        assertTrue(next.id != old.id)
+        coordinator.submitCookie(old.id, "nox_jst_v1=$firstClearance")
+        coordinator.submitCookie(next.id, "nox_jst_v1=$secondClearance")
+        assertIs<WafResolution.Verified>(second.await())
+        assertTrue(secondClearance in store.currentHeader().orEmpty())
+        assertFalse(firstClearance in store.currentHeader().orEmpty())
+        coordinator.close()
+    }
+
     @Test
     fun concurrentRequestsShareOneBrowserFlight() = runBlocking {
         val coordinator = coordinator()
@@ -62,12 +101,12 @@ class WafChallengeCoordinatorTest {
     }
 
     @Test
-    fun timeoutFailsFlightAndRedactsCookieFromStateText() = runBlocking {
+    fun timeoutFailsFlightOnTheConfiguredBrowserProbe() = runBlocking {
         val coordinator = coordinator(timeoutMillis = 150L)
         coordinator.setHostAvailability(mounted = true, isForeground = true)
-        val result = async { coordinator.resolveRequest(cookieHeader = "auth=top-secret") { true } }
+        val result = async { coordinator.resolveRequest { true } }
         val state = coordinator.awaitVerification()
-        assertFalse(state.request.toString().contains("top-secret"))
+        assertEquals("https://bbs.yamibo.com/check/", state.request.url)
         assertEquals(
             WafRecoveryDisposition.TIMED_OUT,
             assertIs<WafResolution.Unavailable>(result.await()).disposition,
@@ -96,19 +135,27 @@ class WafChallengeCoordinatorTest {
     }
 
     @Test
-    fun leavingForegroundFailsAnActiveFlight() = runBlocking {
+    fun leavingForegroundStopsOnlyTheOldFlightEvenAfterAnImmediateReturn(): Unit = runBlocking {
         val coordinator = coordinator()
         coordinator.setHostAvailability(mounted = true, isForeground = true)
         val result = async { coordinator.resolveRequest { true } }
-        coordinator.awaitVerification()
+        val first = coordinator.awaitVerification().request
 
         coordinator.setHostAvailability(mounted = true, isForeground = false)
-
-        assertEquals(
-            WafRecoveryDisposition.FOREGROUND_REQUIRED,
-            assertIs<WafResolution.Unavailable>(result.await()).disposition,
-        )
-        coordinator.close()
+        coordinator.setHostAvailability(mounted = true, isForeground = true)
+        val retry = async(start = CoroutineStart.UNDISPATCHED) { coordinator.resolveRequest { true } }
+        try {
+            assertEquals(
+                WafRecoveryDisposition.FOREGROUND_REQUIRED,
+                assertIs<WafResolution.Unavailable>(withTimeout(2_000L) { result.await() }).disposition,
+            )
+            val next = coordinator.awaitVerification().request
+            assertTrue(next.id != first.id)
+            coordinator.submitCookie(next.id, "nox_jst_v1=${UUID.randomUUID()}")
+            assertIs<WafResolution.Verified>(withTimeout(2_000L) { retry.await() })
+        } finally {
+            coordinator.close()
+        }
     }
 
     @Test
@@ -132,37 +179,59 @@ class WafChallengeCoordinatorTest {
     }
 
     @Test
-    fun closingSessionCancelsActiveFlight() = runBlocking {
+    fun cancellingOneBrowserRejectsAllWaitersAndOldCallbacksCannotCloseItsReplacement(): Unit = runBlocking {
         val coordinator = coordinator()
         coordinator.setHostAvailability(mounted = true, isForeground = true)
-        val result = async { coordinator.resolveRequest { true } }
+        try {
+            val first = async { coordinator.resolveRequest { error("Cancelled verification ran") } }
+            val old = coordinator.awaitVerification().request
+            val second = async(start = CoroutineStart.UNDISPATCHED) {
+                coordinator.resolveRequest { error("Unexpected second probe") }
+            }
+            coordinator.cancel(old.id)
+            for (waiter in listOf(first, second)) {
+                val result = withTimeout(2_000L) { waiter.await() }
+                assertEquals(WafRecoveryDisposition.CANCELLED, assertIs<WafResolution.Unavailable>(result).disposition)
+            }
+            val retry = async { coordinator.resolveRequest { true } }
+            val fresh = coordinator.awaitVerification().request
+            coordinator.fail(old.id, WafRecoveryDisposition.VERIFICATION_FAILED)
+            coordinator.submitCookie(fresh.id, "nox_jst_v1=${UUID.randomUUID()}")
+            assertIs<WafResolution.Verified>(withTimeout(2_000L) { retry.await() })
+        } finally {
+            coordinator.close()
+        }
+    }
+
+    @Test
+    fun closeCancelsActiveVerificationAndRejectsLateChallenges(): Unit = runBlocking {
+        val coordinator = coordinator()
+        coordinator.setHostAvailability(mounted = true, isForeground = true)
+        val pending = async { coordinator.resolveRequest { false } }
         coordinator.awaitVerification()
-
         coordinator.close()
-
-        assertEquals(
-            WafRecoveryDisposition.CANCELLED,
-            assertIs<WafResolution.Unavailable>(result.await()).disposition,
-        )
+        val stopped = withTimeout(2_000L) { pending.await() }
+        assertEquals(WafRecoveryDisposition.CANCELLED, assertIs<WafResolution.Unavailable>(stopped).disposition)
+        val late = withTimeout(2_000L) { coordinator.resolveRequest { error("Closed") } }
+        assertEquals(WafRecoveryDisposition.CANCELLED, assertIs<WafResolution.Unavailable>(late).disposition)
+        assertIs<WafHostState.Idle>(coordinator.hostState.value)
     }
 
     private fun coordinator(timeoutMillis: Long = 2_000L) = WafChallengeCoordinator(
         config = WafRecoveryConfig(
             challengeTimeoutMillis = timeoutMillis,
+            safeProbeUrl = "https://bbs.yamibo.com/check/",
         ),
         cookieStore = ClientCookieStore(),
     )
 
     private suspend fun WafChallengeCoordinator.resolveRequest(
-        cookieHeader: String = "auth=synthetic",
         verifier: suspend () -> Boolean,
     ): WafResolution = resolve(
         provider = WafProvider.BAIDU_NOX,
         statusCode = 405,
-        url = "https://bbs.yamibo.com/",
         userAgent = "test-agent",
-        cookieHeader = cookieHeader,
-        verifier = verifier,
+        verifier = { verifier() },
     )
 
     private suspend fun WafChallengeCoordinator.awaitVerification(): WafHostState.Verifying =

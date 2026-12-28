@@ -77,6 +77,10 @@ interface Id
 @Serializable
 @JvmInline value class ConversationId(val value: Int) : Id
 
+/** Announcement delivery (gpmid), separate from an individual UCenter message. */
+@Serializable
+@JvmInline value class AnnouncementId(val value: Int) : Id
+
 @Serializable
 @JvmInline value class PostCommentId(val value: Int) : Id
 

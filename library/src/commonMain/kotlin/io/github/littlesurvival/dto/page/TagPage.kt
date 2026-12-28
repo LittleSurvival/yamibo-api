@@ -9,6 +9,26 @@ import io.github.littlesurvival.dto.value.TagId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Up to the first 100 open tags. The server supplies no total or further pages. */
+@Serializable
+data class TagIndexPage(
+    val viewer: Viewer,
+    val platform: PlatformInfo,
+    val view: String,
+    @SerialName("available_types") val availableTypes: TagTypes,
+    val pagination: TagIndexPagination,
+    val tags: List<TagInfo>,
+) {
+    init { require(view == "index") }
+}
+
+@Serializable
+data class TagIndexPagination(
+    val page: Int,
+    @SerialName("per_page") val pageSize: Int,
+    val returned: Int,
+)
+
 @Serializable
 data class TagPage(
     val viewer: Viewer,

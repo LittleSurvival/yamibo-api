@@ -5,6 +5,7 @@ import io.github.littlesurvival.dto.query.PostCommentQuery
 import io.github.littlesurvival.dto.response.PostCommentFormResponse
 import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.id
+import io.github.littlesurvival.rest.questionGrant
 import io.github.littlesurvival.rest.route
 import io.ktor.http.Parameters
 
@@ -16,5 +17,9 @@ class CommentApi internal constructor(private val transport: RestTransport) {
         transport.get(endpoint, PostCommentFormResponse.serializer(), Parameters.build {
             id("tid", query.threadId.value)
             id("pid", query.postId.value)
-        })
+        }) { form ->
+            require(form.tid == query.threadId && form.pid == query.postId)
+            require(query.forumId == null || form.fid == null || form.fid == query.forumId)
+            if (form.canSubmit) form.captcha?.questionGrant() else null
+        }
 }

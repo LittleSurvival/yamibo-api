@@ -1,5 +1,6 @@
 package io.github.littlesurvival.rest
 
+import io.github.littlesurvival.dto.model.PostCaptcha
 import io.github.littlesurvival.dto.payload.PostVerification
 import io.github.littlesurvival.dto.query.ContentPage
 import io.github.littlesurvival.dto.query.EditPostQuery
@@ -8,8 +9,16 @@ import io.github.littlesurvival.dto.query.ReaderQuery
 import io.github.littlesurvival.dto.query.ReplyQuery
 import io.github.littlesurvival.dto.query.ThreadOrder
 import io.github.littlesurvival.dto.query.ThreadQuery
+import io.github.littlesurvival.dto.value.FormHash
+import io.github.littlesurvival.waf.DiscuzGrant
 import io.ktor.http.Parameters
 import io.ktor.http.ParametersBuilder
+
+/** PHP can truncate a long list of inputs. A partial form must be missing its required credential. */
+internal fun signedForm(hash: FormHash, fields: ParametersBuilder.() -> Unit) = Parameters.build {
+    fields()
+    append("formhash", hash.value)
+}
 
 internal fun ParametersBuilder.page(page: Int) {
     require(page > 0) { "Page must be positive" }
@@ -21,6 +30,12 @@ internal fun ParametersBuilder.id(key: String, value: Int?) {
         require(it > 0) { "$key must be positive" }
         append(key, it.toString())
     }
+}
+
+internal fun PostCaptcha.questionGrant(): DiscuzGrant? {
+    // Older forms expose an opaque hash without a REST-managed question cookie.
+    if (!requiresQuestion || !Regex("qS[0-9a-f]{12}").matches(questionHash)) return null
+    return DiscuzGrant.question(questionHash)
 }
 
 internal fun ParametersBuilder.verification(verification: PostVerification?) {

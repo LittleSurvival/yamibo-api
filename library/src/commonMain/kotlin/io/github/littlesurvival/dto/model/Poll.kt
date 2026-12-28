@@ -11,11 +11,16 @@ data class Poll(
     val multiple: Boolean,
     @SerialName("max_choices") val maxChoices: Int,
     @SerialName("voters_count") val votersCount: Int,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("results_visible") val resultsVisible: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_vote") val canVote: Boolean,
     @SerialName("expiration_timestamp") val expirationTimestamp: Long,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("has_voted") val hasVoted: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("is_expired") val isExpired: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
     @SerialName("overt") val publicVoters: Boolean? = null,
 )
 

@@ -2,7 +2,9 @@ package io.github.littlesurvival.rest.codec
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +21,17 @@ internal fun <T : Any> KSerializer<T>.mapping(
 ): KSerializer<T> = object : JsonTransformingSerializer<T>(this) {
     override fun transformDeserialize(element: JsonElement): JsonElement =
         (element as? JsonObject ?: throw SerializationException("Expected a REST object")).transform()
+}
+
+/** Attach live credentials after decoding, outside the DTO's storage and copy formats. */
+internal fun <T : Any> KSerializer<T>.withSessionFields(
+    attach: T.(JsonObject) -> Unit,
+): KSerializer<T> = object : KSerializer<T> by this {
+    override fun deserialize(decoder: Decoder): T {
+        require(decoder is JsonDecoder)
+        val document = decoder.decodeJsonElement().jsonObject
+        return decoder.json.decodeFromJsonElement(this@withSessionFields, document).apply { attach(document) }
+    }
 }
 
 internal fun JsonObject.required(key: String): JsonElement =

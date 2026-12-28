@@ -8,7 +8,7 @@
 <h2 id="english-version"> </h2>
 `yamibo-api` is a Kotlin Multiplatform client for the Yamibo REST plugins. Android, iOS and JVM callers share typed JSON responses and session management.
 
-> **2.0.3 adds favorite details, friend request actions and post editing.** Recompile callers after upgrading. The [integration guide](docs/rest-app-guide.md) shows how to use the new fields and handle older plugin responses. Forum lists still use compact mode by default.
+> **Unreleased changes on this branch** cover author edit forms and deletion, forum attachments, post verification, blogs, albums, profiles, avatars, friends, messaging, native favorites and scoped search. The published 2.0.3 artifact predates these changes. See the [integration guide](docs/rest-app-guide.md) before rebuilding callers.
 
 ### ✨ Features
 * **Kotlin Multiplatform (KMP):** Supports Android, iOS, and JVM out of the box using Ktor.
@@ -98,11 +98,11 @@ suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String)
 
 Search uses the formhash for the current session. Use `client.forum.misc.rate` for ratings and `client.home.spacecp.favorite` for favorites.
 
-The App guide covers session state, formhash, posting, and reader endpoints. [REST App Integration Guide](docs/rest-app-guide.md)
+For [editing and deleting posts](docs/rest-app-guide.md#作者編輯與刪帖), check `post.permissions.canGetEditForm == true` before loading `client.forum.post.edit.get(query)`. Submit the original source with the changes and refresh the thread on success. Check `canDelete` separately. Missing permissions stay unknown. Keep credentials and private form contents out of logs and shared caches.
 
 #### Silent Compose WAF recovery (Android/iOS)
 
-Use one shared `YamiboClient` for API calls and mount one host behind the app content. The host creates a platform WebView only while recovering an observed Baidu NOX challenge; it never presents WAF-specific UI.
+Use one shared `YamiboClient` for API calls and mount one host behind the app content. The host creates a platform WebView only while recovering an observed Baidu NOX challenge. It opens only `safeProbeUrl`. The browser session receives no SDK login cookies.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -115,7 +115,7 @@ import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.waf.YamiboWafChallengeHost
 
 @Composable
-fun YamiboApp(isForeground: Boolean) {
+fun YamiboApp(isForeground: Boolean, content: @Composable (YamiboClient) -> Unit) {
     val client = remember { YamiboClient(timeoutMillis = 60_000L) }
     DisposableEffect(client) { onDispose { client.close() } }
 
@@ -124,12 +124,12 @@ fun YamiboApp(isForeground: Boolean) {
         YamiboWafChallengeHost(client, isForeground, Modifier.fillMaxSize())
 
         // Repositories and screens must use this exact client instance.
-        AppContent(client)
+        content(client)
     }
 }
 ```
 
-A successful browser check permits one GET retry. A POST is never replayed. Handle `YamiboResult.WafChallenge` before asking the user to retry a write. `setCookie()` preserves the current verification cookie. Use `setCookie(cookie, importNox = true)` only with a complete, trusted browser snapshot. `clearCookies()` logs out, while `clearCookies(clearNox = true)` clears all stored cookies. `WafRecoveryConfig(enabled = false)` disables recovery.
+A successful browser check permits one GET retry. A POST is never replayed. Handle `YamiboResult.WafChallenge` before asking the user to retry a write. `setCookie()` preserves the current NOX cookie. Changing accounts or signing out discards in-memory CAPTCHA and password grants. Use `setCookie(cookie, importNox = true)` only with a complete, trusted browser snapshot. `clearCookies()` signs out the SDK. Use `clearCookies(clearNox = true)` to also discard its clearance. App-owned browser sessions stay separate. `WafRecoveryConfig(enabled = false)` disables recovery.
 
 ---
 
@@ -137,7 +137,7 @@ A successful browser check permits one GET retry. A POST is never replayed. Hand
 <br>
 這是一個為 Yamibo 百合會論壇設計的 Kotlin Multiplatform (KMP) 客戶端函式庫。`yamibo-api` 處理網路請求、Cookie 工作階段及 REST JSON 解碼，為 Android、iOS 和 JVM 提供強型別的 Kotlin 資料傳輸物件 (DTO)。
 
-> **2.0.3 新增收藏詳情、好友申請操作與帖子編輯。** 升級後請重新編譯 App。新欄位用法與舊插件的相容方式見[整合指南](docs/rest-app-guide.md)。版面清單仍預設使用精簡模式。
+> **本分支尚未發版。** 在 2.0.3 基礎上補齊作者編輯表單與刪帖、論壇附件、發文驗證、日誌、相簿、個人資料、頭像、好友、信箱、原生收藏及版內搜尋。請先閱讀[整合指南](docs/rest-app-guide.md)，再重新編譯呼叫端。
 
 ### ✨ 核心特性
 * **跨平台支援 (KMP)：** 透過 Ktor 網路框架，開箱即支援 Android、iOS 以及 JVM 等不同受眾。
@@ -227,11 +227,11 @@ suspend fun searchForum(client: YamiboClient, formHash: FormHash, query: String)
 
 搜尋需要當前工作階段的 formhash。評分使用 `client.forum.misc.rate`，收藏使用 `client.home.spacecp.favorite`。
 
-指南說明工作階段、formhash、發文與閱讀器路由。[REST App 整合指南](docs/rest-app-guide.md)
+請參考[作者編輯與刪帖範例](docs/rest-app-guide.md#作者編輯與刪帖)。僅在 `post.permissions.canGetEditForm == true` 時呼叫 `client.forum.post.edit.get(query)`。依原文編輯並提交，成功再刷新看帖。刪除請獨立檢查 `canDelete`。舊站缺少權限時維持未知，避免把憑證與私密表單內容寫入日誌或共用快取。
 
 #### Silent Compose WAF 自動處理（Android/iOS）
 
-API 呼叫與 Host 必須共用同一個 `YamiboClient`，並把 Host 排在 App 內容後方。Host 只在處理已觀察到的百度 NOX challenge 時建立系統 WebView，全程不顯示 WAF 專用 UI。
+API 呼叫與 Host 必須共用同一個 `YamiboClient`，並把 Host 排在 App 內容後方。Host 只在處理已觀察到的百度 NOX challenge 時建立系統 WebView，只開啟 `safeProbeUrl`，不注入 SDK 登入 Cookie。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -244,7 +244,7 @@ import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.waf.YamiboWafChallengeHost
 
 @Composable
-fun YamiboApp(isForeground: Boolean) {
+fun YamiboApp(isForeground: Boolean, content: @Composable (YamiboClient) -> Unit) {
     val client = remember { YamiboClient(timeoutMillis = 60_000L) }
     DisposableEffect(client) { onDispose { client.close() } }
 
@@ -253,9 +253,9 @@ fun YamiboApp(isForeground: Boolean) {
         YamiboWafChallengeHost(client, isForeground, Modifier.fillMaxSize())
 
         // Repository 與畫面必須使用這個完全相同的 client。
-        AppContent(client)
+        content(client)
     }
 }
 ```
 
-瀏覽器驗證成功後，GET 最多重送一次。POST 不會自動重送，收到 `YamiboResult.WafChallenge` 時請讓使用者確認後再操作。`setCookie()` 保留既有的驗證 Cookie。只有完整且可信的瀏覽器快照才適用 `setCookie(cookie, importNox = true)`。登出使用 `clearCookies()`，重設全部 Cookie 時使用 `clearCookies(clearNox = true)`。可用 `WafRecoveryConfig(enabled = false)` 停用自動驗證。
+瀏覽器驗證成功後，GET 最多重送一次。POST 不會自動重送，收到 `YamiboResult.WafChallenge` 時請讓使用者確認後再操作。`setCookie()` 保留既有的 NOX。切換帳號或登出時會清除記憶體中的驗證碼、帖子密碼及日誌解鎖授權。只有完整且可信的瀏覽器快照才適用 `setCookie(cookie, importNox = true)`。SDK 登出使用 `clearCookies()`，一併清除 NOX 時使用 `clearCookies(clearNox = true)`。App 自有 WebView 的登入狀態另行管理。可用 `WafRecoveryConfig(enabled = false)` 停用自動驗證。

@@ -7,15 +7,20 @@ import io.ktor.client.plugins.*
 
 internal actual val currentAppPlatform: AppPlatform? = AppPlatform.IOS
 
-internal actual fun createPlatformHttpClient(): HttpClient =
-        HttpClient(Darwin) {
-            install(HttpTimeout)
-            engine { configureRequest { setAllowsCellularAccess(true) } }
-        }
+internal actual fun createPlatformHttpClient(): HttpClient = darwinClient(probe = true)
 
-internal actual fun createPlatformHttpClientNoRedirect(): HttpClient =
-        HttpClient(Darwin) {
-            install(HttpTimeout)
-            followRedirects = false
-            engine { configureRequest { setAllowsCellularAccess(true) } }
+internal actual fun createPlatformHttpClientNoRedirect(): HttpClient = darwinClient(probe = false)
+
+private fun darwinClient(probe: Boolean): HttpClient = HttpClient(Darwin) {
+    install(HttpTimeout)
+    followRedirects = probe
+    if (probe) install(ProbeOriginGuard)
+    engine {
+        configureSession {
+            // Avoid reading or writing login-bound grants in the app-wide cookie store.
+            setHTTPCookieStorage(null)
+            setHTTPShouldSetCookies(false)
         }
+        configureRequest { setAllowsCellularAccess(true) }
+    }
+}

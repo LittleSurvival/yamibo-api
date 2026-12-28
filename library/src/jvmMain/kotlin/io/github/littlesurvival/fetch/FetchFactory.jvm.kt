@@ -8,7 +8,10 @@ import io.ktor.client.plugins.*
 internal actual val currentAppPlatform: AppPlatform? = null
 
 internal actual fun createPlatformHttpClient(): HttpClient =
-        HttpClient(CIO) { install(HttpTimeout) }
+        HttpClient(CIO) {
+            install(HttpTimeout)
+            install(ProbeOriginGuard)
+        }
 
 internal actual fun createPlatformHttpClientNoRedirect(): HttpClient =
         HttpClient(CIO) {

@@ -12,4 +12,6 @@ data class FavoriteResponse(
     val message: String,
     @SerialName("favid") val favoriteId: FavoriteId? = null,
     val target: FavoriteTarget? = null,
+    /** The edit response identifies its action separately from operation=favorite. */
+    val op: String? = null,
 )

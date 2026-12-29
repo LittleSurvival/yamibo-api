@@ -1,0 +1,19 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "identifiers": {
+      "fid": 2,
+      "pid": 339,
+      "tid": 257
+    },
+    "message": "主题删除成功 ",
+    "message_code": "post_edit_delete_succeed",
+    "operation": "post_edit",
+    "values": {
+      "fid": "2",
+      "pid": 339,
+      "tid": "257"
+    }
+  },
+  "success": true
+}

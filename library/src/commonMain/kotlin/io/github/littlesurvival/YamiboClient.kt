@@ -60,6 +60,7 @@ class YamiboClient(
         } else {
             cookieStore.setAuthenticationCookies(cookie)
         }
+        wafCoordinator.authenticationChanged()
     }
 
     /**
@@ -70,6 +71,7 @@ class YamiboClient(
      */
     fun clearCookies(clearNox: Boolean = false) {
         cookieStore.clearAuthenticationCookies()
+        wafCoordinator.authenticationChanged()
         if (clearNox) {
             cookieStore.clearNoxCookie()
             clearPlatformNoxCookie()

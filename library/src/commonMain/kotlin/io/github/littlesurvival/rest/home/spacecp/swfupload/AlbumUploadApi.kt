@@ -6,11 +6,7 @@ import io.github.littlesurvival.dto.response.UploadConfigResponse
 import io.github.littlesurvival.dto.response.UploadResponse
 import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.route
-import io.ktor.client.request.forms.MultiPartFormDataContent
-import io.ktor.client.request.forms.formData
-import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
+import io.github.littlesurvival.rest.uploadMultipart
 
 /** Reads native upload configuration and creates a Discuz album image. */
 class AlbumUploadApi internal constructor(private val transport: RestTransport) {
@@ -23,19 +19,11 @@ class AlbumUploadApi internal constructor(private val transport: RestTransport) 
         transport.postMultipart(
             upload,
             UploadResponse.serializer(),
-            MultiPartFormDataContent(formData {
-                append("formhash", payload.formHash.value)
+            uploadMultipart(payload.file, payload.formHash) {
                 payload.albumId?.let { append("albumid", it.value.toString()) }
+                payload.newAlbumName?.let { append("albumid", "new:$it") }
                 payload.title?.let { append("title", it) }
                 payload.categoryId?.let { append("catid", it.value.toString()) }
-                append(
-                    "Filedata",
-                    payload.file.bytes,
-                    Headers.build {
-                        append(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString())
-                        append(HttpHeaders.ContentDisposition, "filename=\"${payload.file.filename}\"")
-                    },
-                )
-            }),
+            },
         )
 }

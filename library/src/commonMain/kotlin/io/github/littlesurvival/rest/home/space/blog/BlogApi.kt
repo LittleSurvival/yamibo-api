@@ -1,6 +1,7 @@
 package io.github.littlesurvival.rest.home.space.blog
 
 import io.github.littlesurvival.core.YamiboResult
+import io.github.littlesurvival.core.flatMapSuccess
 import io.github.littlesurvival.dto.page.BlogPage
 import io.github.littlesurvival.dto.page.UserSpaceBlogPage
 import io.github.littlesurvival.dto.query.BlogDetailQuery
@@ -27,5 +28,14 @@ class BlogApi internal constructor(private val transport: RestTransport) {
             append("id", query.blogId.value.toString())
             append("page", query.page.toString())
             query.userId?.let { append("uid", it.value.toString()) }
-        })
+        }).flatMapSuccess { page ->
+            when {
+                page.blog.blogId != query.blogId -> YamiboResult.Failure("Unexpected blog target")
+                page.blog.messageRaw != null && (!page.viewer.isMember || !page.permissions.canEdit) ->
+                    YamiboResult.Failure("Unexpected blog source")
+                page.comments.any { it.contentVisible == false && (it.contentHtml.isNotEmpty() || it.contentText.isNotEmpty()) } ->
+                    YamiboResult.Failure("Unexpected hidden comment content")
+                else -> YamiboResult.Success(page)
+            }
+        }
 }

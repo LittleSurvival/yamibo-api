@@ -100,7 +100,7 @@ class FetchTest {
         debugLog("home.space.favorite.get", favoriteResult)
 
         if (favoriteResult is YamiboResult.Success) {
-            val ids = favoriteResult.value.items.map { it.favoriteId.also { id -> println(id) } }
+            val ids = favoriteResult.value.items.map { it.favoriteId }
             var isSort = true
             for (i in ids.indices) {
                 if (i == ids.size - 1) break

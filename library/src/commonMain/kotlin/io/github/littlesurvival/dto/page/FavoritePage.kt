@@ -15,7 +15,9 @@ data class FavoritePage(
     val type: FavoriteType,
     val pagination: ListPagination,
     val items: List<FavoriteItem>,
-)
+) {
+    override fun toString(): String = "FavoritePage(type=$type, count=${items.size})"
+}
 
 @Serializable
 data class FavoriteItem(
@@ -29,4 +31,6 @@ data class FavoriteItem(
     /** Only visible thread favorites include a display name. No author UID is supplied. */
     @SerialName("author") val authorName: String? = null,
     @SerialName("replies") val replyCount: Int? = null,
-)
+) {
+    override fun toString(): String = "FavoriteItem(favoriteId=$favoriteId)"
+}

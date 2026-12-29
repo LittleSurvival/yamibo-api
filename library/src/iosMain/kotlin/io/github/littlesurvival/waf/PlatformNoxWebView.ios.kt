@@ -11,13 +11,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import platform.CoreGraphics.CGRectZero
+import kotlinx.cinterop.readValue
 import platform.Foundation.NSError
 import platform.Foundation.NSHTTPCookie
-import platform.Foundation.NSHTTPCookieDomain
-import platform.Foundation.NSHTTPCookieName
-import platform.Foundation.NSHTTPCookiePath
-import platform.Foundation.NSHTTPCookieSecure
-import platform.Foundation.NSHTTPCookieValue
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
 import platform.WebKit.WKNavigation
@@ -25,6 +22,7 @@ import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
 import platform.WebKit.WKWebView
+import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWebsiteDataStore
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
@@ -36,7 +34,7 @@ internal actual fun clearPlatformNoxCookie() {
     store.getAllCookies { cookies ->
         cookies.orEmpty()
             .filterIsInstance<NSHTTPCookie>()
-            .filter { it.name.equals(ClientCookieStore.NOX_COOKIE_NAME, ignoreCase = true) }
+            .filter { it.isForumClearance() }
             .forEach { store.deleteCookie(it, completionHandler = null) }
     }
 }
@@ -122,14 +120,15 @@ internal actual fun PlatformNoxWebView(
     UIKitView(
         modifier = modifier,
         factory = {
-            WKWebView().apply {
+            val configuration = WKWebViewConfiguration().apply {
+                websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore()
+            }
+            WKWebView(frame = CGRectZero.readValue(), configuration = configuration).apply {
                 customUserAgent = request.userAgent
                 navigationDelegate = delegate
                 webViewState.value = this
                 val target = NSURL(string = request.url)
-                seedCookies(this, request.cookieHeader) {
-                    loadRequest(NSURLRequest(target))
-                }
+                if (isAllowedYamiboUrl(target)) loadRequest(NSURLRequest(target)) else onError()
             }
         },
         update = { webViewState.value = it },
@@ -141,69 +140,19 @@ private suspend fun readCookieHeader(webView: WKWebView): String =
         webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies ->
             val header = cookies.orEmpty()
                 .filterIsInstance<NSHTTPCookie>()
+                .filter { it.isForumClearance() }
                 .joinToString("; ") { cookie -> "${cookie.name}=${cookie.value}" }
             if (continuation.isActive) continuation.resume(header)
         }
     }
 
+private fun NSHTTPCookie.isForumClearance() =
+    name.equals(ClientCookieStore.NOX_COOKIE_NAME, ignoreCase = true) &&
+        domain.trimStart('.').lowercase() in setOf("bbs.yamibo.com", "yamibo.com")
+
 private fun isAllowedYamiboUrl(url: NSURL?): Boolean =
-    url?.scheme.equals("https", ignoreCase = true) &&
-        url?.host.equals("bbs.yamibo.com", ignoreCase = true)
-
-private fun seedCookies(webView: WKWebView, rawHeader: String, onComplete: () -> Unit) {
-    val store = webView.configuration.websiteDataStore.httpCookieStore
-    store.getAllCookies { existingCookies ->
-        val staleNoxCookies = existingCookies.orEmpty()
-            .filterIsInstance<NSHTTPCookie>()
-            .filter { it.name.equals(ClientCookieStore.NOX_COOKIE_NAME, ignoreCase = true) }
-        if (staleNoxCookies.isEmpty()) {
-            seedAuthenticationCookies(store, rawHeader, onComplete)
-            return@getAllCookies
-        }
-
-        var remaining = staleNoxCookies.size
-        staleNoxCookies.forEach { cookie ->
-            store.deleteCookie(cookie) {
-                remaining -= 1
-                if (remaining == 0) seedAuthenticationCookies(store, rawHeader, onComplete)
-            }
-        }
-    }
-}
-
-private fun seedAuthenticationCookies(
-    store: platform.WebKit.WKHTTPCookieStore,
-    rawHeader: String,
-    onComplete: () -> Unit,
-) {
-    val cookies = ClientCookieStore.withoutNox(rawHeader).split(';').mapNotNull { segment ->
-        val separator = segment.indexOf('=')
-        if (separator <= 0) return@mapNotNull null
-        val name = segment.substring(0, separator).trim()
-        val value = segment.substring(separator + 1).trim()
-        if (name.isEmpty()) return@mapNotNull null
-        NSHTTPCookie.cookieWithProperties(
-            mapOf(
-                NSHTTPCookieName to name,
-                NSHTTPCookieValue to value,
-                NSHTTPCookieDomain to "bbs.yamibo.com",
-                NSHTTPCookiePath to "/",
-                NSHTTPCookieSecure to "TRUE",
-            )
-        )
-    }
-    if (cookies.isEmpty()) {
-        onComplete()
-        return
-    }
-
-    var remaining = cookies.size
-    cookies.forEach { cookie ->
-        store.setCookie(cookie) {
-            remaining -= 1
-            if (remaining == 0) onComplete()
-        }
-    }
-}
+    url != null && url.scheme.equals("https", ignoreCase = true) &&
+        url.host.equals("bbs.yamibo.com", ignoreCase = true) &&
+        url.user == null && url.password == null && (url.port?.intValue ?: 443) == 443
 
 private const val COOKIE_POLL_INTERVAL_MILLIS = 250L

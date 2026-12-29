@@ -1,0 +1,91 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "attachments": {
+      "allowed": true,
+      "extensions": [],
+      "files_allowed": true,
+      "images_allowed": true,
+      "max_count": 0,
+      "max_size": 2048000,
+      "remaining_bytes": null,
+      "remaining_count": null,
+      "unused": [],
+      "upload_supported": true,
+      "upload_url": "https://forum.example/bbs/source/plugin/yami_restful_api/v1/misc.php?mod=swfupload&action=swfupload&operation=upload&fid=2&tid=5&pid=6",
+      "used": []
+    },
+    "can_delete": true,
+    "editor": {
+      "allowanonymous": true,
+      "allowbbcode": true,
+      "allowhidecode": true,
+      "allowhtml": false,
+      "allowimgcode": true,
+      "allowmediacode": true,
+      "allowsetattachperm": true,
+      "allowsetreadperm": true,
+      "allowsmilies": true,
+      "maxprice": 30
+    },
+    "limits": {
+      "max_post": 10000,
+      "min_post": 10
+    },
+    "operation": "edit",
+    "poll": {
+      "expiration": 0,
+      "maxchoices": 1,
+      "multiple": false,
+      "options": [
+        {
+          "displayorder": 1,
+          "polloption": "Fixture option A",
+          "polloptionid": 1
+        },
+        {
+          "displayorder": 2,
+          "polloption": "Fixture option B",
+          "polloptionid": 2
+        }
+      ],
+      "overt": true,
+      "visible": true
+    },
+    "post": {
+      "bbcodeoff": false,
+      "first": true,
+      "htmlon": false,
+      "isanonymous": false,
+      "message": "REST API fixture poll body.",
+      "parseurloff": false,
+      "pid": 6,
+      "smileyoff": false,
+      "subject": "[fixture] REST API overt poll",
+      "usesig": false
+    },
+    "thread": {
+      "allownoticeauthor": false,
+      "fid": 2,
+      "hiddenreplies": false,
+      "ordertype": 0,
+      "price": 0,
+      "readperm": 0,
+      "sortid": 0,
+      "special": 1,
+      "subject": "[fixture] REST API overt poll",
+      "tags": [],
+      "tid": 5,
+      "typeid": 0
+    },
+    "view": "post_compose",
+    "viewer": {
+      "groupid": 1,
+      "is_admin": true,
+      "is_logged_in": true,
+      "uid": 1,
+      "username": "admin"
+    }
+  },
+  "success": true
+}

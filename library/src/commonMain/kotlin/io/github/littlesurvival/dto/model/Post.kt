@@ -39,7 +39,9 @@ data class Post(
     val support: Int,
     val against: Int,
     val debate: PostDebate,
-)
+) {
+    override fun toString() = "Post(tid=$tid, pid=$pid)"
+}
 
 /** Preserve unknown plugin states without interpreting them as visible. */
 @Serializable
@@ -58,11 +60,26 @@ value class ContentState(val value: String) {
 
 @Serializable
 data class PostPermissions(
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_reply") val canReply: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_comment") val canComment: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_rate") val canRate: Boolean,
     /** Only an explicit grant enables editing, including for anonymous authors. */
+    @Serializable(with = PermissionFlag::class)
     @SerialName("can_edit") val canEdit: Boolean? = null,
+    /** An editor may lack access to the author's private source and settings. */
+    @Serializable(with = PermissionFlag::class)
+    @SerialName("can_get_edit_form") val canGetEditForm: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
+    @SerialName("can_delete") val canDelete: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
+    @SerialName("can_append") val canAppend: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
+    @SerialName("can_postreview") val canPostReview: Boolean? = null,
+    @Serializable(with = PermissionFlag::class)
+    @SerialName("can_select_bestanswer") val canSelectBestAnswer: Boolean? = null,
 )
 
 @Serializable
@@ -76,4 +93,6 @@ data class PostComment(
     val author: User,
     @SerialName("comment") val contentHtml: String,
     val timeCreate: TimeInfo,
-)
+) {
+    override fun toString() = "PostComment(id=$id)"
+}

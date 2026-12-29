@@ -1,0 +1,41 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "pagination": {
+      "has_more": false,
+      "page": 1,
+      "page_size": 24,
+      "returned": 1,
+      "total": 1,
+      "total_pages": 1
+    },
+    "type": "blacklist",
+    "users": [
+      {
+        "can_message": false,
+        "description": "",
+        "is_friend": false,
+        "is_online": false,
+        "last_activity": {
+          "datetime": "",
+          "timestamp": 0
+        },
+        "user": {
+          "avatar_url": "https://forum.example/avatar.php?uid=3",
+          "profile_url": "https://forum.example/home.php?mod=space&uid=3",
+          "uid": 3,
+          "username": "example"
+        }
+      }
+    ],
+    "view": "userfriend",
+    "viewer": {
+      "groupid": 12,
+      "is_admin": false,
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "fixture"
+    }
+  },
+  "success": true
+}

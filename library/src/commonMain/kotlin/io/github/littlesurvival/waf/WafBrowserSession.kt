@@ -4,13 +4,12 @@ package io.github.littlesurvival.waf
 class WafBrowserSession internal constructor(
     val url: String,
     val userAgent: String,
-    cookieHeader: String,
     private val submit: (String) -> Unit,
     private val fail: () -> Unit,
     private val cancel: () -> Unit,
 ) {
-    /** Seed authentication only; an expired clearance must not be resubmitted as a new solution. */
-    val cookieHeader: String = ClientCookieStore.withoutNox(cookieHeader)
+    /** Retained for existing hosts. Authentication stays in the SDK and is never exported. */
+    val cookieHeader: String get() = ""
 
     /** Submit cookies obtained from the trusted origin; the API verifies clearance before replay. */
     fun submitCookieHeader(value: String) = submit(value)

@@ -11,4 +11,8 @@ data class FriendResponse(
     val message: String,
     @SerialName("uid") val userId: UserId,
     @SerialName("gid") val groupId: Int? = null,
-)
+    /** The saved note after native filtering. An explicit clear returns an empty string. */
+    val note: String? = null,
+) {
+    override fun toString(): String = "FriendResponse(****)"
+}

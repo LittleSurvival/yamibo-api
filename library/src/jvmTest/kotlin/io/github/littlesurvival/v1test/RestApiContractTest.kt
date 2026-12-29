@@ -83,21 +83,7 @@ import io.github.littlesurvival.dto.value.SearchId
 import io.github.littlesurvival.dto.value.TagId
 import io.github.littlesurvival.dto.value.ThreadId
 import io.github.littlesurvival.dto.value.UserId
-import io.github.littlesurvival.fetch.FetchFactory
-import io.github.littlesurvival.rest.ForumApi
-import io.github.littlesurvival.rest.HomeApi
-import io.github.littlesurvival.rest.MiscApi
-import io.github.littlesurvival.rest.RestTransport
-import io.github.littlesurvival.rest.SearchApi
-import io.github.littlesurvival.waf.ClientCookieStore
-import io.github.littlesurvival.waf.WafRecoveryConfig
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.HttpRequestData
-import io.ktor.client.request.HttpResponseData
 import io.ktor.http.*
 import io.ktor.http.content.OutgoingContent
 import kotlin.test.*
@@ -211,7 +197,8 @@ class RestApiContractTest {
         val hash = FormHash("test")
         fixture { request ->
             val data = when (request.url.parameters["ac"]) {
-                "pm" -> """{"operation":"send_private_message","identifiers":{"touid":5,"pmid":6},"values":{"pmid":"654321","succeed":1}}"""
+                "pm" -> """{"operation":"send_private_message","message_code":"do_success",
+                    "identifiers":{"touid":5,"pmid":6},"values":{"pmid":"654321","succeed":1}}"""
                 else -> if (request.url.parameters["op"] == "delete") {
                     """{"operation":"favorite","identifiers":{"favid":18,"type":"all"},"values":{"id":"3"}}"""
                 } else {
@@ -281,7 +268,7 @@ class RestApiContractTest {
 
     @Test
     fun nativeReadRoutesDecodeTheirSavedResponseContracts(): Unit = runBlocking {
-        data class Case(val fixture: String, val script: String, val selectors: Map<String, String>, val call: suspend (Fixture) -> YamiboResult<*>)
+        data class Case(val fixture: String, val script: String, val selectors: Map<String, String>, val call: suspend (RestFixture) -> YamiboResult<*>)
         val cases = listOf(
             Case("forum-index", "forum", mapOf("mod" to "index")) { it.forum.index.get() },
             Case("forum-display", "forum", mapOf("mod" to "forumdisplay", "fid" to "1")) { it.forum.forumdisplay.get(ForumQuery(ForumId(1))) },
@@ -294,18 +281,18 @@ class RestApiContractTest {
             Case("profile", "home", mapOf("mod" to "space", "do" to "profile", "uid" to "5")) { it.home.space.profile.get(ProfileQuery(UserId(5))) },
             Case("space-thread", "home", mapOf("do" to "thread", "type" to "thread")) { it.home.space.thread.get() },
             Case("blog-list", "home", mapOf("do" to "blog", "view" to "me", "classid" to "0")) { it.home.space.blog.get(BlogListQuery(classId = BlogClassId(0))) },
-            Case("blog-detail", "home", mapOf("do" to "blog", "id" to "4")) { it.home.space.blog.get(BlogDetailQuery(BlogId(4))) },
+            Case("blog-detail", "home", mapOf("do" to "blog", "id" to "1")) { it.home.space.blog.get(BlogDetailQuery(BlogId(1))) },
             Case("favorite", "home", mapOf("do" to "favorite", "type" to "thread")) { it.home.space.favorite.get(FavoriteQuery(FavoriteType.Thread)) },
             Case("friend", "home", mapOf("do" to "friend", "view" to "me")) { it.home.space.friend.get() },
             Case("notice", "home", mapOf("do" to "notice")) { it.home.space.notice.get() },
-            Case("pm", "home", mapOf("do" to "pm", "subop" to "view", "touid" to "5")) { it.home.space.pm.get(PrivateMessageQuery(UserId(5))) },
+            Case("pm", "home", mapOf("do" to "pm", "subop" to "view", "touid" to "1")) { it.home.space.pm.get(PrivateMessageQuery(UserId(1))) },
             Case("pm-list", "home", mapOf("do" to "pm", "page" to "1")) { it.home.space.pm.get() },
             Case("search", "search", mapOf("mod" to "forum", "searchid" to "6")) { it.search.forum.get(SearchQuery(SearchId(6))) },
             Case("tag", "misc", mapOf("mod" to "tag", "id" to "7")) { it.misc.tag.get(TagQuery(TagId(7))) },
             Case("rate", "forum", mapOf("mod" to "misc", "action" to "rate", "tid" to "2", "pid" to "3")) { it.forum.misc.rate.get(RateQuery(ThreadId(2), PostId(3))) },
             Case("ratings", "forum", mapOf("action" to "viewratings")) { it.forum.misc.viewratings.get(RateQuery(ThreadId(2), PostId(3))) },
             Case("voters", "forum", mapOf("action" to "viewvote", "polloptionid" to "8")) { it.forum.misc.viewvote.get(VotersQuery(ThreadId(2), PollOptionId(8))) },
-            Case("friend-form", "home", mapOf("mod" to "spacecp", "ac" to "friend", "op" to "add", "uid" to "5")) { it.home.spacecp.friend.get(AddFriendQuery(UserId(5))) },
+            Case("friend-form", "home", mapOf("mod" to "spacecp", "ac" to "friend", "op" to "add", "uid" to "3")) { it.home.spacecp.friend.get(AddFriendQuery(UserId(3))) },
         )
         for (case in cases) {
             fixture { request ->
@@ -313,7 +300,7 @@ class RestApiContractTest {
                 assertEquals("/bbs/source/plugin/yami_restful_api/v1/${case.script}.php", request.url.encodedPath)
                 case.selectors.forEach { (key, value) -> assertEquals(value, request.url.parameters[key], "${case.fixture}: $key") }
                 assertNull(request.url.parameters["mobile"])
-                assertEquals("auth=synthetic", request.headers[HttpHeaders.Cookie])
+                assertTrue(request.headers[HttpHeaders.Cookie] == testAuthentication)
                 respond(saved(case.fixture), headers = jsonHeaders)
             }.use { api ->
                 val result = case.call(api)
@@ -517,7 +504,7 @@ class RestApiContractTest {
 
     @Test
     fun writesEncodeNativeFormsWithoutLeakingBodyFieldsIntoQuery(): Unit = runBlocking {
-        data class Case(val selectors: Map<String, String>, val form: Map<String, List<String>>, val call: suspend (Fixture) -> YamiboResult<*>)
+        data class Case(val selectors: Map<String, String>, val form: Map<String, List<String>>, val call: suspend (RestFixture) -> YamiboResult<*>)
         val message = "繁體 & + = test\n第二行"
         val hash = FormHash("synthetic-token")
         fun fields(vararg fields: Pair<String, String>) = mapOf("formhash" to listOf(hash.value)) + fields.associate { it.first to listOf(it.second) }
@@ -599,8 +586,31 @@ class RestApiContractTest {
                 assertNull(request.url.parameters["message"])
                 val body = assertIs<OutgoingContent.ByteArrayContent>(request.body)
                 assertEquals(ContentType.Application.FormUrlEncoded, body.contentType?.withoutParameters())
-                assertEquals(case.form, parseQueryString(body.bytes().decodeToString()).entries().associate { it.key to it.value })
-                respond(mutationSuccess, headers = jsonHeaders)
+                val actual = parseQueryString(body.bytes().decodeToString()).entries().associate { it.key to it.value }
+                assertEquals(case.form.keys, actual.keys)
+                assertTrue(case.form == actual, "Unexpected form fields for ${case.selectors.keys}")
+                val success = when (case.selectors["ac"]) {
+                    "pm" -> """{"success":true,"api_version":"1.0","data":{"operation":"send_private_message",
+                        "message_code":"do_success","message":"ok","identifiers":{"touid":5,"pmid":6},"values":[]}}"""
+                    "blog" -> {
+                        val ids = if (case.selectors["op"] == "delete") """{"blogid":4,"op":"delete"}""" else """{"blogid":4}"""
+                        """{"success":true,"api_version":"1.0","data":{"operation":"blog",
+                            "message_code":"do_success","message":"ok","identifiers":$ids,"values":[]}}"""
+                    }
+                    "favorite" -> {
+                        val ids = if (case.selectors["op"] == "delete") """{"favid":10}""" else """{"type":"thread","id":2}"""
+                        """{"success":true,"api_version":"1.0","data":{"operation":"favorite",
+                            "message_code":"do_success","message":"ok","identifiers":$ids,"values":[]}}"""
+                    }
+                    "comment" -> mutationSuccess.replace("\"operation\":\"test\"", "\"operation\":\"blog_comment\"")
+                    "friend" -> """{"success":true,"api_version":"1.0","data":{"operation":"add_friend",
+                        "message_code":"request_has_been_sent","message":"ok","identifiers":{"uid":5,"gid":0}}}"""
+                    else -> if (case.selectors["action"] == "edit") {
+                        """{"success":true,"api_version":"1.0","data":{"operation":"post_edit",
+                            "message_code":"post_edit_succeed","message":"ok","identifiers":{"fid":1,"tid":2,"pid":3}}}"""
+                    } else mutationSuccess
+                }
+                respond(success, headers = jsonHeaders)
             }.use { api -> assertIs<YamiboResult.Success<*>>(case.call(api)) }
             assertEquals(1, calls)
         }
@@ -730,24 +740,5 @@ class RestApiContractTest {
         return JsonObject(envelope + ("data" to data)).toString()
     }
 
-    private fun saved(name: String) = checkNotNull(javaClass.getResourceAsStream("/v1test/$name.json")).bufferedReader().use { it.readText() }
-
-    private fun fixture(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): Fixture {
-        val client = HttpClient(MockEngine(handler)) { install(HttpTimeout); followRedirects = false }
-        val fetcher = FetchFactory(2_000L,
-            ClientCookieStore().also { it.setAuthenticationCookies("auth=synthetic") },
-            null, WafRecoveryConfig(enabled = false), Url("https://forum.example/"), client, client)
-        return Fixture(fetcher, RestTransport(fetcher, "https://forum.example/bbs/source/plugin/yami_restful_api/v1"))
-    }
-
-    private class Fixture(private val fetcher: FetchFactory, transport: RestTransport) : AutoCloseable {
-        val forum = ForumApi(transport)
-        val home = HomeApi(transport)
-        val search = SearchApi(transport)
-        val misc = MiscApi(transport)
-        override fun close() = fetcher.close()
-    }
-
-    private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
     private val mutationSuccess = """{"success":true,"api_version":"1.0","data":{"operation":"test","message_code":"succeed","message":"ok","moderated":false,"fid":1,"tid":2,"pid":3,"url":"forum.php?mod=viewthread&tid=2","identifiers":{"fid":1,"tid":2,"pid":3,"uid":5,"id":4,"idtype":"blogid","blogid":4,"touid":5,"pmid":6,"favid":10}}}"""
 }

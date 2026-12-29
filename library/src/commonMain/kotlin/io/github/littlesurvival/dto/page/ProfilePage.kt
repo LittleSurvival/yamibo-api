@@ -1,5 +1,6 @@
 package io.github.littlesurvival.dto.page
 
+import io.github.littlesurvival.dto.model.RequiredPermissionFlag
 import io.github.littlesurvival.dto.model.TimeInfo
 import io.github.littlesurvival.dto.model.User
 import io.github.littlesurvival.dto.model.Viewer
@@ -16,7 +17,9 @@ data class ProfilePage(
     val activity: ProfileActivity,
     val permissions: ProfilePermissions,
     @SerialName("profile_fields") val profileFields: List<ProfileField> = emptyList(),
-)
+) {
+    override fun toString(): String = "ProfilePage(uid=${user.uid})"
+}
 
 @Serializable
 data class ProfileField(
@@ -24,7 +27,9 @@ data class ProfileField(
     val label: String,
     @SerialName("value_html") val valueHtml: String,
     @SerialName("value_text") val valueText: String,
-)
+) {
+    override fun toString(): String = "ProfileField(id=$id)"
+}
 
 @Serializable
 data class ProfileDetails(
@@ -33,7 +38,9 @@ data class ProfileDetails(
     val credits: Int,
     @SerialName("extcredits") val extendedCredits: List<ProfileCredit>,
     val group: ProfileGroup,
-)
+) {
+    override fun toString(): String = "ProfileDetails(****)"
+}
 
 @Serializable
 data class ProfileCredit(val id: CreditId, val title: String, val unit: String, val value: Int)
@@ -54,7 +61,10 @@ data class ProfileActivity(
 
 @Serializable
 data class ProfilePermissions(
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_send_private_message") val canSendPrivateMessage: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("is_friend") val isFriend: Boolean,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("is_self") val isSelf: Boolean,
 )

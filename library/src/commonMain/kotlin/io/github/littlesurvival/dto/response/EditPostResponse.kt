@@ -14,7 +14,9 @@ data class EditablePostResponse(
     val pid: PostId,
     val subject: String,
     val message: String,
-)
+) {
+    override fun toString(): String = "EditablePostResponse(****)"
+}
 
 @Serializable
 data class EditPostResponse(

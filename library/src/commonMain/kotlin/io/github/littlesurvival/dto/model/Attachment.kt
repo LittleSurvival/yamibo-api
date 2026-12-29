@@ -22,6 +22,7 @@ data class Attachment(
     val price: Int? = null,
     @SerialName("payed") val paid: Boolean? = null,
     val remote: Boolean? = null,
+    @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("can_download") val canDownload: Boolean,
     @SerialName("download_url") val downloadUrl: String,
     @SerialName("source_url") val sourceUrl: String,

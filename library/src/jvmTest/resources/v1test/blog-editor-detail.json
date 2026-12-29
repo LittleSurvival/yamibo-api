@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "view": "blog",
+    "viewer": {"uid": 2, "username": "example", "groupid": 12, "is_logged_in": true, "is_admin": false},
+    "blog": {
+      "blogid": 41,
+      "subject": "Example title",
+      "url": "https://forum.example/home.php?mod=space&uid=2&do=blog&id=41",
+      "author": {
+        "uid": 2,
+        "username": "example",
+        "avatar_url": "https://forum.example/uc_server/avatar.php?uid=2&size=middle&ts=1",
+        "profile_url": "https://forum.example/home.php?mod=space&uid=2"
+      },
+      "class": {"classid": 38, "name": "Example class"},
+      "message_html": "<b>Rendered</b>",
+      "message_raw": "<b>Source</b>",
+      "dateline": {"timestamp": 1798476150, "datetime": "2026-12-29 00:42:30"},
+      "views": 0,
+      "replies": 1,
+      "privacy": 0
+    },
+    "permissions": {"can_comment": true, "can_edit": true, "can_delete": true, "can_favorite": true},
+    "pagination": {"page": 1, "page_size": 20, "total": 1, "total_pages": 1, "returned": 1, "has_more": false},
+    "comments": [
+      {
+        "cid": 26,
+        "author": {
+          "uid": 5,
+          "username": "commenter",
+          "avatar_url": "https://forum.example/uc_server/avatar.php?uid=5&size=middle",
+          "profile_url": "https://forum.example/home.php?mod=space&uid=5"
+        },
+        "message_html": "",
+        "message_text": "",
+        "dateline": {"timestamp": 1798476350, "datetime": "2026-12-29 00:45:50"},
+        "content_visible": false,
+        "can_reply": false,
+        "can_edit": false,
+        "can_delete": true
+      }
+    ]
+  }
+}

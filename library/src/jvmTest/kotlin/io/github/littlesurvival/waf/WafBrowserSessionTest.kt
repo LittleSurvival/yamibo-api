@@ -11,11 +11,11 @@ class WafBrowserSessionTest {
         var failures = 0
         var cancellations = 0
         val session = WafBrowserSession(
-            "https://bbs.yamibo.com/?secret=private", "private-agent", "auth=secret; nox_jst_v1=expired",
+            "https://bbs.yamibo.com/?secret=private", "private-agent",
             cookies::add, { failures++ }, { cancellations++ },
         )
         assertEquals(0, cookies.size)
-        assertEquals("auth=secret", session.cookieHeader)
+        assertEquals("", session.cookieHeader)
         session.submitCookieHeader("nox_jst_v1=clearance")
         session.reportFailure()
         session.cancel()

@@ -9,6 +9,7 @@ import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.id
 import io.github.littlesurvival.rest.page
 import io.github.littlesurvival.rest.route
+import io.github.littlesurvival.rest.signedForm
 import io.ktor.http.Parameters
 
 class ForumSearchApi internal constructor(private val transport: RestTransport) {
@@ -20,9 +21,10 @@ class ForumSearchApi internal constructor(private val transport: RestTransport) 
         })
 
     suspend fun post(payload: SearchPayload, query: PageQuery = PageQuery()): YamiboResult<SearchPage> =
-        transport.post(endpoint, SearchPage.serializer(), Parameters.build { page(query.page) }, Parameters.build {
-            append("formhash", payload.formHash.value)
-            append("srchtxt", payload.query)
-            id("srhfid", payload.forumId?.value)
-        })
+        transport.post(endpoint, SearchPage.serializer(), Parameters.build { page(query.page) }, payload.searchForm())
+}
+
+internal fun SearchPayload.searchForm() = signedForm(formHash) {
+    append("srchtxt", query)
+    id("srhfid", forumId?.value)
 }

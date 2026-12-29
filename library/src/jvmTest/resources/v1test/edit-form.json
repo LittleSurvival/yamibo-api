@@ -1,0 +1,117 @@
+{
+  "api_version": "1.0",
+  "data": {
+    "attachments": {
+      "allowed": true,
+      "extensions": [
+        "chm",
+        "pdf",
+        "zip",
+        "rar",
+        "tar",
+        "gz",
+        "bzip2",
+        "gif",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "files_allowed": true,
+      "images_allowed": true,
+      "max_count": 0,
+      "max_size": 1024000,
+      "remaining_bytes": null,
+      "remaining_count": null,
+      "unused": [
+        {
+          "aid": 84,
+          "description": "",
+          "ext": "png",
+          "filename": "yami_restful_api_unused_owned. ...",
+          "filesize": 98,
+          "is_image": true,
+          "price": 0,
+          "readperm": 0
+        }
+      ],
+      "upload_supported": true,
+      "upload_url": "https://forum.example/bbs/source/plugin/yami_restful_api/v1/misc.php?mod=swfupload&action=swfupload&operation=upload&fid=2&tid=252&pid=332",
+      "used": [
+        {
+          "aid": 92,
+          "can_delete": true,
+          "description": "Existing attachment",
+          "filename": "edit.txt",
+          "filesize": 13,
+          "is_image": false,
+          "price": 3,
+          "readperm": 10
+        },
+        {
+          "aid": 93,
+          "can_delete": false,
+          "description": "Existing attachment",
+          "filename": "edit.txt",
+          "filesize": 13,
+          "is_image": false,
+          "price": 3,
+          "readperm": 10
+        }
+      ]
+    },
+    "can_delete": true,
+    "editor": {
+      "allowanonymous": false,
+      "allowbbcode": true,
+      "allowhidecode": false,
+      "allowhtml": false,
+      "allowimgcode": true,
+      "allowmediacode": false,
+      "allowsetattachperm": false,
+      "allowsetreadperm": false,
+      "allowsmilies": true,
+      "maxprice": 0
+    },
+    "limits": {
+      "max_post": 10000,
+      "min_post": 10
+    },
+    "operation": "edit",
+    "poll": null,
+    "post": {
+      "bbcodeoff": false,
+      "first": true,
+      "htmlon": false,
+      "isanonymous": false,
+      "message": "First line <page> & [b]text[/b]\nSecond line [groupid=10]name[/groupid]",
+      "parseurloff": true,
+      "pid": 332,
+      "smileyoff": false,
+      "subject": "[test] A & B",
+      "usesig": true
+    },
+    "thread": {
+      "allownoticeauthor": true,
+      "fid": 2,
+      "hiddenreplies": true,
+      "ordertype": 1,
+      "price": 0,
+      "readperm": 10,
+      "sortid": 0,
+      "special": 0,
+      "subject": "[test] A &amp; B",
+      "tags": [],
+      "tid": 252,
+      "typeid": 0
+    },
+    "view": "post_compose",
+    "viewer": {
+      "groupid": 12,
+      "is_admin": false,
+      "is_logged_in": true,
+      "uid": 2,
+      "username": "api_fixture"
+    }
+  },
+  "success": true
+}

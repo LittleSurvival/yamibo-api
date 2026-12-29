@@ -1,5 +1,6 @@
 package io.github.littlesurvival.dto.response
 
+import io.github.littlesurvival.dto.model.PermissionFlag
 import io.github.littlesurvival.dto.value.ForumId
 import io.github.littlesurvival.dto.value.PostId
 import io.github.littlesurvival.dto.value.ThreadId
@@ -26,4 +27,6 @@ data class NewThreadResponse(
     @SerialName("message_code") val messageCode: String,
     val url: String,
     val operation: String,
+    /** Only a literal true confirms a private draft. Older plugins omit this flag. */
+    @Serializable(with = PermissionFlag::class) val draft: Boolean? = null,
 )

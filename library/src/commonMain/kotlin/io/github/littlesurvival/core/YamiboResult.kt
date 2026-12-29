@@ -13,6 +13,7 @@ sealed class YamiboResult<out T> {
     /** The request failed or did not return a valid REST envelope. */
     data class Failure(val reason: String, val exception: Throwable? = null) : YamiboResult<Nothing>() {
         override fun message(): String = reason
+        override fun toString(): String = "Failure(****)"
     }
 
     /** A structured rejection from the Discuz REST plugin, including unknown future error codes. */
@@ -23,6 +24,7 @@ sealed class YamiboResult<out T> {
         val details: JsonElement? = null,
     ) : YamiboResult<Nothing>() {
         override fun message(): String = reason
+        override fun toString(): String = "ApiFailure(statusCode=$statusCode)"
     }
 
     /** The request was intercepted by an edge WAF and requires browser verification. */
@@ -31,6 +33,8 @@ sealed class YamiboResult<out T> {
         val url: String,
         val recoveryDisposition: WafRecoveryDisposition = WafRecoveryDisposition.UNRESOLVED,
     ) : YamiboResult<Nothing>() {
+        override fun toString(): String = "WafChallenge(statusCode=$statusCode, recoveryDisposition=$recoveryDisposition)"
+
         override fun message(): String = when (recoveryDisposition) {
             WafRecoveryDisposition.FOREGROUND_REQUIRED -> "需要回到應用程式完成網站驗證"
             WafRecoveryDisposition.CANCELLED -> "網站驗證已取消"

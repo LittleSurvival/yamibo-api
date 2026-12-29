@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "api_version": "1.0",
+  "data": {
+    "view": "profile_form",
+    "viewer": {"uid":2,"username":"example","groupid":12,"is_logged_in":true,"is_admin":false},
+    "groups": [
+      {"op":"base","title":"基本资料"},
+      {"op":"contact","title":"联系方式"},
+      {"op":"edu","title":"教育情况"},
+      {"op":"work","title":"工作情况"},
+      {"op":"info","title":"个人信息"}
+    ],
+    "fields": [
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"gender","group":"base","label":"性别","type":"select","size":0,"choices":["0","1","2"],"invisible":false,"privacy":0,"value":"0"},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"birthday","group":"base","label":"生日","type":"date","size":0,"choices":[],"invisible":false,"privacy":0,"value":{"birthyear":2000,"birthmonth":2,"birthday":29}},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"lookingfor","group":"base","label":"交友目的","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"affectivestatus","group":"base","label":"情感状态","type":"text","size":0,"choices":[],"invisible":true,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":true,"id":"field1","group":"base","label":"field1","type":"text","size":6,"choices":[],"invisible":true,"privacy":0,"value":""},
+      {"readonly":false,"pending":true,"needverify":true,"required":false,"id":"field2","group":"base","label":"field2","type":"text","size":0,"choices":[],"invisible":true,"privacy":0,"value":"Published"},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"field3","group":"base","label":"field3","type":"checkbox","size":2,"choices":["red","blue","green"],"invisible":true,"privacy":0,"value":[]},
+      {"readonly":true,"pending":false,"needverify":false,"required":false,"id":"field4","group":"base","label":"field4","type":"text","size":0,"choices":[],"invisible":true,"privacy":0,"value":"0"},
+      {"readonly":false,"pending":false,"needverify":true,"required":false,"id":"field5","group":"base","label":"field5","type":"text","size":0,"choices":[],"invisible":true,"privacy":0,"value":""},
+      {"readonly":true,"pending":false,"needverify":false,"required":false,"id":"field7","group":"base","label":"field7","type":"text","size":0,"choices":[],"invisible":true,"privacy":0,"value":"Example"},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"education","group":"edu","label":"学历","type":"select","size":0,"choices":["博士","硕士","本科","专科","中学","小学","其它"],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"graduateschool","group":"edu","label":"毕业学校","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"company","group":"work","label":"公司","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"position","group":"work","label":"职位","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"occupation","group":"work","label":"职业","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"bio","group":"info","label":"自我介绍","type":"textarea","size":0,"choices":[],"invisible":true,"privacy":3,"value":"Text & <example>"},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"site","group":"info","label":"个人主页","type":"text","size":0,"choices":[],"invisible":false,"privacy":0,"value":""},
+      {"readonly":false,"pending":false,"needverify":false,"required":false,"id":"interest","group":"info","label":"兴趣爱好","type":"textarea","size":0,"choices":[],"invisible":false,"privacy":0,"value":"Example"}
+    ],
+    "signature_raw": "[b]Example[/b]",
+    "signature": {"group":"info","max_size":100,"allow_bbcode":true,"allow_imgcode":false},
+    "customstatus": "Example title"
+  }
+}

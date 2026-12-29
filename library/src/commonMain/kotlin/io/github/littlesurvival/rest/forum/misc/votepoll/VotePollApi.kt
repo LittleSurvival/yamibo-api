@@ -8,6 +8,7 @@ import io.github.littlesurvival.rest.RestTransport
 import io.github.littlesurvival.rest.codec.voteSerializer
 import io.github.littlesurvival.rest.id
 import io.github.littlesurvival.rest.route
+import io.github.littlesurvival.rest.signedForm
 import io.ktor.http.Parameters
 
 class VotePollApi internal constructor(private val transport: RestTransport) {
@@ -16,8 +17,7 @@ class VotePollApi internal constructor(private val transport: RestTransport) {
             Parameters.build {
                 id("fid", query.forumId.value)
                 id("tid", query.threadId.value)
-            }, Parameters.build {
-                append("formhash", payload.formHash.value)
+            }, signedForm(payload.formHash) {
                 append("pollsubmit", "true")
                 payload.options.forEach { append("pollanswers[]", it.value.toString()) }
             })

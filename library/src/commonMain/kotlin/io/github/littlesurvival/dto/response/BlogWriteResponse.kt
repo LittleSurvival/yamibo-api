@@ -1,5 +1,6 @@
 package io.github.littlesurvival.dto.response
 
+import io.github.littlesurvival.dto.model.PermissionFlag
 import io.github.littlesurvival.dto.value.BlogId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -12,4 +13,8 @@ data class BlogWriteResponse(
     /** A successful create may have no blog ID. */
     @SerialName("blogid") val blogId: BlogId? = null,
     @SerialName("op") val action: String? = null,
-)
+    /** A successful write does not establish whether the site published it. */
+    @Serializable(with = PermissionFlag::class) val moderated: Boolean? = null,
+) {
+    override fun toString(): String = "BlogWriteResponse(blogId=$blogId, moderated=$moderated)"
+}

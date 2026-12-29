@@ -1,10 +1,10 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁對應目前分支的 SDK 原始碼。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+本頁對應 SDK 2.0.4。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
 
 ## 從 2.0.3 升級
 
-本分支尚未發版。若仍使用已發布的 2.0.3，請看[對應版本的指南](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.3/docs/rest-app-guide.md)。
+若仍使用 2.0.3，請看[對應版本的指南](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.3/docs/rest-app-guide.md)。
 
 - 重新編譯呼叫端。既有編輯、私人日誌同步、收藏與閱讀方法可沿用。新增選填參數會改變部分建構子的二進位介面。以 `when` 窮舉 `FriendView` 或 `FavoriteTarget` 時，請處理 `Blacklist` 及下方[收藏類型](#網站原生收藏)。
 - 先讀伺服器回傳的資格，再取得同一登入狀態的表單。舊插件缺少權限時保留 `null`，請只在 `== true` 時啟用操作。請勿僅依作者、版主身分或發表時間開啟入口。

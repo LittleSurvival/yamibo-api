@@ -1,4 +1,4 @@
-# Unreleased
+# v2.0.4
 
 - Load the author's edit form with raw source, settings, text poll details and attachments. Check `canGetEditForm`, `canEdit` and `canDelete` independently. Preserve omitted fields and submit deletion explicitly.
 - Upload, list, bind and remove forum attachments. Read editor options, smileys and verification challenges. Support drafts, classification fields, comment pagination, tag management and password-protected posts.
@@ -6,7 +6,7 @@
 - Edit profile fields, signatures, privacy and avatars. Manage incoming requests, friendships and blocks. Read group conversations and announcements, delete personal mailbox items and edit descriptions across native favorites.
 - Read per-post actions, recommendation totals, reply notifications, debate votes and the live append form. Add scoped search, tag lookups, attachment URLs and session-bound image and file reads with explicit size limits and single-range downloads. Older responses keep missing capabilities unknown.
 - Isolate verification and unlock cookies by login and scope. Reject stale responses after an account switch. Custom WAF hosts receive `safeProbeUrl` and an empty `WafBrowserSession.cookieHeader`. The SDK verifies the candidate in the active session. A verified WAF challenge permits one GET retry. Writes are never retried automatically.
-- **Recompile callers.** Some constructors gained optional parameters. Review exhaustive `when` branches for `FriendView.Blacklist`, `FavoriteTarget.Article` and the expanded `FavoriteTarget.Writable`. See the [integration guide](docs/rest-app-guide.md) for availability and limits.
+- **Recompile callers when upgrading from 2.0.3.** Some constructors gained optional parameters. Review exhaustive `when` branches for `FriendView.Blacklist`, `FavoriteTarget.Article` and the expanded `FavoriteTarget.Writable`.
 
 # v2.0.3
 

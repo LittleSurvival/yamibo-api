@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.4")
+version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.5")
 
 kotlin {
     jvm()
@@ -72,8 +72,8 @@ mavenPublishing {
         url = "https://github.com/LittleSurvival/yamibo-api"
         licenses {
             license {
-                name = "The Apache License, Version 2.0"
-                url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                name = "yamibo-api Non-Commercial License"
+                url = "https://github.com/LittleSurvival/yamibo-api/blob/v${project.version}/LICENSE"
                 distribution = "repo"
             }
         }

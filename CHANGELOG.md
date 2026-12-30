@@ -1,3 +1,9 @@
+# v2.0.5
+
+- Fix a regression in 2.0.4 that caused concurrent guest requests to fail with `Login changed during request`. Repeating `setCookie("")` or importing a NOX-only cookie now preserves the guest's pending requests and unlock grants.
+- Call `client.clearCookies()` when signing out or handing the client to another guest. This still invalidates pending responses and clears grants, even for a guest. Switching accounts continues to reject responses from the previous account.
+- Correct the Maven POMs to point to the project's [non-commercial license](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.5/LICENSE). The license terms are unchanged.
+
 # v2.0.4
 
 - Load the author's edit form with raw source, settings, text poll details and attachments. Check `canGetEditForm`, `canEdit` and `canDelete` independently. Preserve omitted fields and submit deletion explicitly.

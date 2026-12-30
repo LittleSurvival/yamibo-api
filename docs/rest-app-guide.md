@@ -1,6 +1,10 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁對應 SDK 2.0.4。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+本頁對應 SDK 2.0.5。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+
+## 從 2.0.4 升級
+
+同一訪客重複呼叫 `client.setCookie("")`，或從可信任的 WebView 匯入只有 NOX 的 Cookie 時，SDK 會保留進行中的請求與解鎖授權。若原本用空字串結束訪客工作階段，請改用 [`client.clearCookies()`](#工作階段與帖子密碼)。
 
 ## 從 2.0.3 升級
 
@@ -426,7 +430,8 @@ suspend fun sendComment(
 ### 工作階段與帖子密碼
 
 - 同一登入工作階段使用同一個 client。SDK 只接收成功回應中與目標相符的驗證及解鎖 Cookie，存於記憶體。重匯同一份登入憑證會保留狀態。禁止把原生解鎖 Cookie、表單、驗證答案或原文寫入日誌。驗證圖片的網址會檢查來源、站點路徑和全部參數，不需交給第三方圖片載入器。
-- 切帳或登出時呼叫 `client.clearCookies()`，丟棄畫面上的舊表單和私密快取。複製或序列化好友清單與申請頁時不會保留 `formHash`。SDK 也會在登入憑證變更時移除授權，忽略快照中的舊解鎖值。預設保留 NOX，若要一起清除可傳 `clearNox = true`。
+- 切帳、登出或將同一個 client 交給另一位訪客前，請呼叫 `client.clearCookies()`，丟棄畫面上的舊表單和私密快取。即使目前是訪客，這個呼叫也會讓舊回應與解鎖授權失效。請勿依賴 `setCookie("")` 來重設工作階段。預設保留 NOX，若要一起清除可傳 `clearNox = true`。
+- SDK 在登入憑證變更時移除授權，忽略快照中的舊解鎖值。複製或序列化好友清單與申請頁時不會保留 `formHash`。
 - 內建或自訂 NOX 驗證頁只開啟 `WafRecoveryConfig.safeProbeUrl`。`WafBrowserSession.url` 指向該探測頁，`cookieHeader` 固定為空。請勿自行注入登入 Cookie。驗證由 SDK 在同一登入狀態下完成。`clearCookies` 只清理 SDK 管理的狀態，App 自有 WebView 的登出由 App 處理。
 - 切換帳號或呼叫 `client.close()` 後，SDK 會捨棄尚未回來的私人資料與解鎖授權。已送出的寫入仍可能生效，請在原帳號下核對。NOX 驗證成功只允許 GET 重送一次。POST 或 multipart 遇到 `WafChallenge` 時保留輸入，不自動重送。
 - 樓層為 `ContentState.PasswordLocked` 時，使用同一工作階段的 `formHash`，呼叫 `client.forum.ajax.postpw.post(PostPasswordQuery(tid, pid), PostPasswordPayload(hash, password))`。密碼保留前後空白。成功後重讀原頁與點評，操作資格仍取自新的回應。

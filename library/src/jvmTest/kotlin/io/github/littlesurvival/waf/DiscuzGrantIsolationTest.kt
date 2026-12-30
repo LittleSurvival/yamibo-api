@@ -14,6 +14,22 @@ class DiscuzGrantIsolationTest {
         store.headerFor(store.openSession(), url, setOf(grant.scope)).orEmpty()
 
     @Test
+    fun emptyGuestSyncPreservesGrantsButExplicitClearRejectsLateResponses() {
+        val cookie = "site_postpw_34=${token()}"
+        assertTrue(store.receive(store.openSession(), origin, listOf(cookie), post))
+        val pending = store.openSession()
+
+        store.setAuthenticationCookies("")
+        assertTrue(store.isCurrent(pending))
+        assertTrue(cookie in header(post))
+
+        store.clearAuthenticationCookies()
+        assertFalse(store.isCurrent(pending))
+        assertFalse(store.receive(pending, origin, listOf(cookie), post))
+        assertTrue(header(post).isEmpty())
+    }
+
+    @Test
     fun changingOnlyTheSaltInvalidatesInflightRequestsAndAllImportedGrants() {
         val auth = "site_auth=${token()}"
         val salt = "site_saltkey=${token()}"

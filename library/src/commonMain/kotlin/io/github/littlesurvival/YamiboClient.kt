@@ -50,7 +50,11 @@ class YamiboClient(
     val appFavorites = AppFavoritesApi(fetcher, apiBaseUrl)
 
     /**
-     * Updates the client's cookie header. Routine calls preserve the client-managed NOX entry.
+     * Synchronizes the cookie header. An unchanged login keeps in-flight requests and grants,
+     * including when a guest syncs an empty header or only updates NOX. Use [clearCookies]
+     * before reusing this client for a different guest.
+     *
+     * Routine calls preserve the client-managed NOX entry.
      * Set [importNox] only for a complete snapshot from a trusted app-owned platform WebView; a
      * valid `nox_jst_v1` in that snapshot replaces the current entry.
      */
@@ -64,7 +68,8 @@ class YamiboClient(
     }
 
     /**
-     * Clears caller-managed authentication cookies.
+     * Ends the current session, invalidating pending responses and clearing authentication
+     * cookies and grants even if the client is already a guest.
      *
      * The API-managed `nox_jst_v1` clearance cookie is preserved by default because it is not
      * authentication state. Set [clearNox] only for a full network-cookie reset.

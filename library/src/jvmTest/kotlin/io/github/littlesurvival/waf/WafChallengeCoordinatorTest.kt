@@ -1,5 +1,6 @@
 package io.github.littlesurvival.waf
 
+import io.github.littlesurvival.YamiboClient
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -54,23 +55,28 @@ class WafChallengeCoordinatorTest {
     }
 
     @Test
-    fun concurrentRequestsShareOneBrowserFlight() = runBlocking {
-        val coordinator = coordinator()
+    fun concurrentGuestRequestsShareOneBrowserFlightAcrossCookieSync() = runBlocking {
+        val client = YamiboClient(wafRecoveryConfig = WafRecoveryConfig(challengeTimeoutMillis = 2_000L))
+        val coordinator = client.wafCoordinator
         coordinator.setHostAvailability(mounted = true, isForeground = true)
         var verifierCalls = 0
 
-        val first = async { coordinator.resolveRequest { verifierCalls++; true } }
-        val state = coordinator.awaitVerification()
-        val second = async(start = CoroutineStart.UNDISPATCHED) {
-            coordinator.resolveRequest { verifierCalls++; true }
+        try {
+            val first = async { coordinator.resolveRequest { verifierCalls++; true } }
+            val state = coordinator.awaitVerification()
+            client.setCookie("")
+            val second = async(start = CoroutineStart.UNDISPATCHED) {
+                coordinator.resolveRequest { verifierCalls++; true }
+            }
+
+            coordinator.submitCookie(state.request.id, "nox_jst_v1=synthetic")
+
+            assertIs<WafResolution.Verified>(first.await())
+            assertIs<WafResolution.Verified>(second.await())
+            assertEquals(1, verifierCalls)
+        } finally {
+            client.close()
         }
-
-        coordinator.submitCookie(state.request.id, "nox_jst_v1=synthetic")
-
-        assertIs<WafResolution.Verified>(first.await())
-        assertIs<WafResolution.Verified>(second.await())
-        assertEquals(1, verifierCalls)
-        coordinator.close()
     }
 
     @Test

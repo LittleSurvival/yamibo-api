@@ -10,14 +10,23 @@ internal class ClientCookieStore {
     private val state = MutableStateFlow(CookieState())
 
     fun setAuthenticationCookies(rawHeader: String) {
-        replaceAuthentication(rawHeader, importedNox = null, issuedAtEpochMillis = null)
+        replaceAuthentication(rawHeader)
     }
 
     fun importCookies(rawHeader: String, issuedAtEpochMillis: Long) {
         replaceAuthentication(rawHeader, extractNoxValue(rawHeader), issuedAtEpochMillis)
     }
 
-    private fun replaceAuthentication(rawHeader: String, importedNox: String?, issuedAtEpochMillis: Long?) {
+    fun clearAuthenticationCookies() {
+        replaceAuthentication("", resetSession = true)
+    }
+
+    private fun replaceAuthentication(
+        rawHeader: String,
+        importedNox: String? = null,
+        issuedAtEpochMillis: Long? = null,
+        resetSession: Boolean = false,
+    ) {
         // App snapshots can be stale. Never re-import an unlock or a verification cookie.
         val pairs = parsePairs(rawHeader).filterNot { (name, _) ->
             name.equals(NOX_COOKIE_NAME, ignoreCase = true) || DiscuzGrant.isManaged(name)
@@ -29,7 +38,8 @@ internal class ClientCookieStore {
             .orEmpty().ifEmpty { pairs }.sortedBy { it.first }
         state.update { current ->
             val currentNox = extractNoxValue(current.header)
-            val sameLogin = identity.isNotEmpty() && current.identity == identity
+            // Empty identities represent the same guest until logout or close explicitly resets the session.
+            val sameLogin = !resetSession && current.identity == identity
             current.copy(
                 login = if (sameLogin) current.login else Any(),
                 identity = identity,
@@ -83,10 +93,6 @@ internal class ClientCookieStore {
             )
             if (state.compareAndSet(current, next)) return next.noxVersion
         }
-    }
-
-    fun clearAuthenticationCookies() {
-        setAuthenticationCookies("")
     }
 
     fun currentHeader(): String? = state.value.header.ifEmpty { null }

@@ -60,6 +60,25 @@ class ClientCookieStoreTest {
     }
 
     @Test
+    fun guestNoxImportsPreserveRequestsAndOnlyNewValuesRefreshClearance() {
+        val store = ClientCookieStore()
+        val guest = store.openSession()
+        store.importCookies("nox_jst_v1=first", issuedAtEpochMillis = 100L)
+        val pending = store.openSession()
+
+        store.importCookies("nox_jst_v1=first", issuedAtEpochMillis = 600L)
+        assertTrue(store.isCurrent(guest))
+        assertEquals(pending.noxVersion, store.openSession().noxVersion)
+        assertTrue(store.isNoxSoftExpired(1_100L, 1_000L))
+
+        store.importCookies("nox_jst_v1=second", issuedAtEpochMillis = 1_100L)
+        assertTrue(store.isCurrent(pending))
+        assertNull(store.updateNoxIfCurrent(pending, "late"))
+        assertEquals("nox_jst_v1=second", store.currentHeader())
+        assertFalse(store.isNoxSoftExpired(1_100L, 1_000L))
+    }
+
+    @Test
     fun trustedWebViewImportReplacesManagedNox() {
         val store = ClientCookieStore()
         store.setAuthenticationCookies("auth=first; sid=one")

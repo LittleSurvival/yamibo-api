@@ -21,7 +21,7 @@ Add `mavenCentral()` to your repositories. In a multiplatform project, put the d
 
 ```kotlin
 dependencies {
-    implementation("io.github.littlesurvival:yamibo-api:2.0.5")
+    implementation("io.github.littlesurvival:yamibo-api:2.0.6")
 }
 ```
 

@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "io.github.littlesurvival"
-version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.5")
+version = providers.gradleProperty("yamiboApiVersion").getOrElse("2.0.6")
 
 kotlin {
     jvm()

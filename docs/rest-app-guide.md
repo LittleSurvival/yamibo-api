@@ -1,6 +1,15 @@
 # Yamibo App 的 REST SDK 用法
 
-本頁對應 SDK 2.0.5。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+本頁對應 SDK 2.0.6。以下範例共用同一個已設定登入 Cookie 的 `YamiboClient`。App 專用 REST 插件的路徑為 `/source/plugin/yami_restful_api/v1/`。
+
+## 從 2.0.5 升級
+
+原有呼叫可沿用。舊插件或快取缺少新欄位時，SDK 保留 `null`。只有權限明確為 `true` 時才啟用操作。
+
+- 個人頁的 `profile.isOnline` 為 `false` 時，會員可能隱身或離線。`profile.group.extendedGroups` 依伺服器順序提供群組名稱，名稱內的逗號須保留。
+- 依 `permissions.canAddFriend`、`permissions.canRemoveFriend` 顯示好友操作。送出申請前仍須讀取[好友表單](#好友申請)的 `canSubmit`，確認申請狀態和人數限制。
+- 收藏版塊可讀取 `FavoriteItem.threadCount`、`postCount`、`todayPostCount`。版塊已移除或無權檢視時請隱藏統計。個人主題及回覆的 `ThreadSummary` 沿用 `displayOrder`、`digest` 和 `closed`，移動轉向不代表鎖帖。
+- [日誌分類篩選與置頂](#日誌分類與留言)需要伺服器支援。部分舊版伺服器在他人瀏覽作者日誌清單時會移除讀者看不到的私人置頂。這項行為須由伺服器更新修正。
 
 ## 從 2.0.4 升級
 
@@ -609,16 +618,31 @@ suspend fun replaceAvatar(
 
 ## 日誌、分類與留言
 
+日誌廣場使用 `BlogView.All`。先從清單的 `categories` 取得站方分類，再以 `categoryId` 篩選。省略或傳入 `BlogCategoryId(0)` 可取消篩選，正整數只適用於廣場，最大值為 65535。若伺服器忽略指定分類，SDK 會回傳 `Failure`。作者自訂的分類另用 `classId`。
+
+摘要與詳情的 `categoryName` 在未分類或分類已刪除時為空字串。`isPinned` 表示作者空間的置頂狀態。摘要的 `canEdit`、`canDelete`、`canStick` 及詳情的 `permissions` 分別控制操作。已置頂的日誌也可能暫時無權更改置頂。
+
+使用同一登入狀態下取得的 `formHash`，明確指定要置頂或取消。成功後讀取 `BlogWriteResponse.isPinned`。若無法確認結果，請重新讀取詳情，避免重送寫入。
+
 先以 `home.spacecp.blog.get()` 取得新增表單，編輯則用 `get(EditBlogQuery(blogId))`。保留 `blog.message` 的原文和當次 `formHash`。詳情的 `messageRaw` 只會提供給可編輯的人。顯示隱私設定時看 `canChangePrivacy == true`，刪除看 `canDelete == true`，不得由作者身分推算。
 
 ```kotlin
 import io.github.littlesurvival.YamiboClient
 import io.github.littlesurvival.core.YamiboResult
 import io.github.littlesurvival.dto.model.BlogPrivacy
+import io.github.littlesurvival.dto.model.BlogSummary
 import io.github.littlesurvival.dto.payload.*
 import io.github.littlesurvival.dto.query.*
 import io.github.littlesurvival.dto.response.*
 import io.github.littlesurvival.dto.value.*
+
+suspend fun categoryBlogs(client: YamiboClient, id: BlogCategoryId) =
+    client.home.space.blog.get(BlogListQuery(view = BlogView.All, categoryId = id))
+
+suspend fun setPin(client: YamiboClient, blog: BlogSummary, hash: FormHash, pinned: Boolean) =
+    if (blog.canStick == true) client.home.spacecp.blog.post(
+        SetBlogPinQuery(blog.blogId), SetBlogPinPayload(hash, pinned),
+    ) else null
 
 suspend fun createForReaders(
     client: YamiboClient, form: BlogFormResponse, text: String, readers: List<String>,

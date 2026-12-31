@@ -1,3 +1,9 @@
+# v2.0.6
+
+- Filter public blogs by site category. Read category names, author pins and available actions on blog lists and detail pages. Authors can pin or unpin an entry with `SetBlogPinQuery` and `SetBlogPinPayload`.
+- Read visible online status, extended group names and friend actions on profiles. Forum favorites now include thread, post and daily post counts when available.
+- Existing requests work with older servers. Missing fields stay `null`. Only enable actions when the server explicitly allows them. An unconfirmed category filter or pin change returns a failure. See the [upgrade guide](https://github.com/LittleSurvival/yamibo-api/blob/v2.0.6/docs/rest-app-guide.md#從-205-升級).
+
 # v2.0.5
 
 - Fix a regression in 2.0.4 that caused concurrent guest requests to fail with `Login changed during request`. Repeating `setCookie("")` or importing a NOX-only cookie now preserves the guest's pending requests and unlock grants.

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalVersionOverloading::class)
+
 package io.github.littlesurvival.dto.page
 
 import io.github.littlesurvival.dto.model.BlogClass
@@ -7,6 +9,7 @@ import io.github.littlesurvival.dto.model.RequiredPermissionFlag
 import io.github.littlesurvival.dto.model.TimeInfo
 import io.github.littlesurvival.dto.model.User
 import io.github.littlesurvival.dto.model.Viewer
+import io.github.littlesurvival.dto.value.BlogCategoryId
 import io.github.littlesurvival.dto.value.BlogCommentId
 import io.github.littlesurvival.dto.value.BlogId
 import kotlinx.serialization.SerialName
@@ -37,6 +40,10 @@ data class Blog(
     val url: String,
     /** Unrendered source supplied only to editors. Never substitute contentHtml when absent. */
     @SerialName("message_raw") val messageRaw: String? = null,
+    @IntroducedAt("2.0.6") @SerialName("catid") val categoryId: BlogCategoryId? = null,
+    @IntroducedAt("2.0.6") @SerialName("catname") val categoryName: String? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("is_pinned") val isPinned: Boolean? = null,
 ) {
     override fun toString(): String = "Blog(blogId=$blogId)"
 }
@@ -70,4 +77,6 @@ data class BlogPermissions(
     @SerialName("can_favorite") val canFavorite: Boolean,
     @Serializable(with = PermissionFlag::class)
     @SerialName("can_delete") val canDelete: Boolean? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_stick") val canStick: Boolean? = null,
 )

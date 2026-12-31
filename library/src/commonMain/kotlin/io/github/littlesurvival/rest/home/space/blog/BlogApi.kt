@@ -21,7 +21,18 @@ class BlogApi internal constructor(private val transport: RestTransport) {
             append("page", query.page.toString())
             query.userId?.let { append("uid", it.value.toString()) }
             query.classId?.let { append("classid", it.value.toString()) }
-        })
+            query.categoryId?.let { append("catid", it.value.toString()) }
+        }).flatMapSuccess { page ->
+            // Older servers may silently return the unfiltered directory.
+            val category = query.categoryId
+            if (category != null && category.value > 0 &&
+                (page.scope != "all" || page.categories == null || page.blogs.any { it.categoryId != category })
+            ) {
+                YamiboResult.Failure("Blog category filter was not confirmed")
+            } else {
+                YamiboResult.Success(page)
+            }
+        }
 
     suspend fun get(query: BlogDetailQuery): YamiboResult<BlogPage> =
         transport.get(route, BlogPage.serializer(), Parameters.build {

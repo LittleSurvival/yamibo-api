@@ -120,15 +120,84 @@ class V1ResponseModelTest {
     }
 
     @Test
-    fun memberTopicsKeepPreviewUrlsWhileReplyGroupsOnlyCarryTheHighlight() {
+    fun forumFavoritesDistinguishEmptyCountsFromHiddenOrMissingStatistics() {
+        val source = data("favorite")
+        val row = source.getValue("items").jsonArray.single().jsonObject
+        fun forum(fields: String) = JsonObject(row + json.parseToJsonElement(fields).jsonObject +
+            ("target_type" to JsonPrimitive("fid")))
+        val items = JsonArray(listOf(
+            forum("""{"threads":8,"posts":12,"today_posts":0}"""),
+            forum("""{"threads":null,"posts":null,"today_posts":null}"""),
+            forum("{}"),
+        ))
+        val page = json.decodeFromJsonElement(favoritePageSerializer, JsonObject(source + mapOf(
+            "type" to JsonPrimitive("forum"), "items" to items,
+        )))
+        assertIs<FavoriteTarget.Forum>(page.items.first().target)
+        assertEquals(8, page.items.first().threadCount)
+        assertEquals(12, page.items.first().postCount)
+        assertEquals(0, page.items.first().todayPostCount)
+        for (item in page.items.drop(1)) {
+            assertNull(item.threadCount)
+            assertNull(item.postCount)
+            assertNull(item.todayPostCount)
+        }
+    }
+
+    @Test
+    fun profilesKeepGroupTitlesIntactAndNeverInferFriendActionsFromMembership() {
+        val source = data("profile")
+        val user = source.getValue("user").jsonObject
+        val permissions = source.getValue("permissions").jsonObject
+        fun read(online: Boolean, groups: String, flags: String) = json.decodeFromJsonElement(
+            profilePageSerializer, JsonObject(source + mapOf(
+                "user" to JsonObject(user + mapOf(
+                    "is_online" to JsonPrimitive(online),
+                    "group" to JsonObject(user.getValue("group").jsonObject + ("ext_groups" to json.parseToJsonElement(groups))),
+                )),
+                "permissions" to JsonObject(permissions + json.parseToJsonElement(flags).jsonObject),
+            )),
+        )
+        val old = json.decodeFromJsonElement(profilePageSerializer, source)
+        assertNull(old.profile.isOnline)
+        assertNull(old.profile.group.extendedGroups)
+        assertNull(old.permissions.canAddFriend)
+        assertNull(old.permissions.canRemoveFriend)
+
+        val visible = read(true, """["讀者,編輯","作者"]""", """{"can_add_friend":true,"can_remove_friend":false}""")
+        assertEquals(true, visible.profile.isOnline)
+        assertEquals(listOf("讀者,編輯", "作者"), visible.profile.group.extendedGroups)
+        assertEquals(true, visible.permissions.canAddFriend)
+        assertEquals(false, visible.permissions.canRemoveFriend)
+        val friend = read(false, "[]", """{"is_friend":true,"can_add_friend":false,"can_remove_friend":true}""")
+        assertEquals(false, friend.profile.isOnline)
+        assertEquals(emptyList(), friend.profile.group.extendedGroups)
+        assertEquals(false, friend.permissions.canAddFriend)
+        assertEquals(true, friend.permissions.canRemoveFriend)
+        val malformed = read(true, "[]", """{"is_friend":true,"can_add_friend":"true","can_remove_friend":1}""")
+        assertNull(malformed.permissions.canAddFriend)
+        assertNull(malformed.permissions.canRemoveFriend)
+    }
+
+    @Test
+    fun memberTopicsAndReplyGroupsKeepThreadStatusAndOnlyTopicsCarryPreviews() {
         val source = data("space-thread")
         val thread = source.getValue("threads").jsonArray.first().jsonObject
+        val old = json.decodeFromJsonElement<UserSpaceThreadPage>(source).threads.first()
+        assertNull(old.displayOrder)
+        assertNull(old.digest)
+        assertNull(old.closed)
         val style = "font-weight: bold;color: #EE1B2E"
         val url = "https://forum.example/bbs/source/plugin/yami_restful_api/v1/forum.php?mod=image&aid=22&size=300x300"
-        val highlighted = JsonObject(thread + ("highlight_css" to JsonPrimitive(style)))
+        val highlighted = JsonObject(thread + buildJsonObject {
+            put("highlight_css", style)
+            put("displayorder", 2)
+            put("digest", 3)
+            put("closed", false)
+        })
         val topic = JsonObject(highlighted + ("images" to JsonArray(listOf(JsonPrimitive(url)))))
         val group = buildJsonObject {
-            put("thread", highlighted)
+            put("thread", JsonObject(highlighted + ("closed" to JsonPrimitive(true))))
             put("posts", JsonArray(emptyList()))
         }
         val topics = json.decodeFromJsonElement<UserSpaceThreadPage>(
@@ -138,6 +207,10 @@ class V1ResponseModelTest {
             "type" to JsonPrimitive("reply"), "threads" to JsonArray(emptyList()), "replies" to JsonArray(listOf(group)),
         )))
         assertEquals(listOf(url), topics.threads.single().images)
+        assertEquals(2, topics.threads.single().displayOrder)
+        assertEquals(false, topics.threads.single().closed)
+        assertEquals(3, replies.replies.single().thread.digest)
+        assertEquals(true, replies.replies.single().thread.closed)
         assertEquals(style, topics.threads.single().highlightCss)
         assertEquals(style, replies.replies.single().thread.highlightCss)
         assertNull(replies.replies.single().thread.images)

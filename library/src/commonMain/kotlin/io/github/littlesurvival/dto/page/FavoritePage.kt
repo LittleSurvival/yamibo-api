@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalVersionOverloading::class)
+
 package io.github.littlesurvival.dto.page
 
 import io.github.littlesurvival.dto.model.FavoriteTarget
@@ -31,6 +33,10 @@ data class FavoriteItem(
     /** Only visible thread favorites include a display name. No author UID is supplied. */
     @SerialName("author") val authorName: String? = null,
     @SerialName("replies") val replyCount: Int? = null,
+    /** A missing or inaccessible forum has unknown counts, including today's posts. */
+    @IntroducedAt("2.0.6") @SerialName("threads") val threadCount: Int? = null,
+    @IntroducedAt("2.0.6") @SerialName("posts") val postCount: Int? = null,
+    @IntroducedAt("2.0.6") @SerialName("today_posts") val todayPostCount: Int? = null,
 ) {
     override fun toString(): String = "FavoriteItem(favoriteId=$favoriteId)"
 }

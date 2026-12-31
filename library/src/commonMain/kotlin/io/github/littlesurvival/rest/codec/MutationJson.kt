@@ -34,12 +34,13 @@ internal val newThreadSerializer = NewThreadResponse.serializer().mapping {
 
 /** Discuz echoes query identifiers separately from values produced by the operation. */
 internal fun <T : Any> KSerializer<T>.mutation(
+    vararg resultFields: String,
     mapValues: MutableMap<String, JsonElement>.(JsonObject) -> Unit = {},
 ) = mapping {
     val identifiers = required("identifiers").phpMap()
     val values = get("values")?.phpMap() ?: JsonObject(emptyMap())
     identifiers.edit {
-        putAll(fields("operation", "message_code", "message"))
+        putAll(fields("operation", "message_code", "message", *resultFields))
         this@mapping["moderated"]?.let { put("moderated", it) }
         mapValues(values)
     }
@@ -75,6 +76,10 @@ internal val blogWriteSerializer = BlogWriteResponse.serializer().mutation { val
     checkEcho(values, "blogid")
     values["blogid"]?.let { put("blogid", it) }
     nullIfZero("blogid")
+}
+// A pin must echo the original target in identifiers and the resulting state in data.
+internal val blogPinSerializer = BlogWriteResponse.serializer().mutation("is_pinned") { values ->
+    checkEcho(values, "blogid")
 }
 internal val blogCommentSerializer = BlogCommentResponse.serializer().mutation { values ->
     // On a reply identifiers.cid is the parent, and only values.cid names the new comment.

@@ -100,6 +100,11 @@ data class UpdatePrivateBlogPayload(
 
 data class DeleteBlogPayload(val formHash: FormHash) { init { require(formHash.value.isNotBlank()) } }
 
+/** Request an explicit state so a stale local copy cannot invert a newer change. */
+data class SetBlogPinPayload(val formHash: FormHash, val pinned: Boolean) {
+    init { require(formHash.value.isNotBlank()) }
+}
+
 private fun validateBlog(formHash: FormHash, subject: String, message: String, selection: BlogClassSelection) {
     require(formHash.value.isNotBlank() && subject.isNotBlank() && message.isNotBlank())
     when (selection) {

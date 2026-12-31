@@ -8,14 +8,17 @@ import io.github.littlesurvival.dto.payload.BlogPayload
 import io.github.littlesurvival.dto.payload.CreateBlogPayload
 import io.github.littlesurvival.dto.payload.CreatePrivateBlogPayload
 import io.github.littlesurvival.dto.payload.DeleteBlogPayload
+import io.github.littlesurvival.dto.payload.SetBlogPinPayload
 import io.github.littlesurvival.dto.payload.UpdateBlogPayload
 import io.github.littlesurvival.dto.payload.UpdatePrivateBlogPayload
 import io.github.littlesurvival.dto.query.DeleteBlogQuery
 import io.github.littlesurvival.dto.query.EditBlogQuery
+import io.github.littlesurvival.dto.query.SetBlogPinQuery
 import io.github.littlesurvival.dto.response.BlogFormResponse
 import io.github.littlesurvival.dto.response.BlogWriteResponse
 import io.github.littlesurvival.dto.value.BlogId
 import io.github.littlesurvival.rest.RestTransport
+import io.github.littlesurvival.rest.codec.blogPinSerializer
 import io.github.littlesurvival.rest.codec.blogWriteSerializer
 import io.github.littlesurvival.rest.id
 import io.github.littlesurvival.rest.route
@@ -23,7 +26,7 @@ import io.github.littlesurvival.rest.signedForm
 import io.github.littlesurvival.rest.verification
 import io.ktor.http.Parameters
 
-/** Native blog writes are POST, including op=delete. */
+/** Native blog writes use POST, including deletion and pin changes. */
 class BlogMutationApi internal constructor(private val transport: RestTransport) {
     private val editor = route("home", "mod" to "spacecp", "ac" to "blog")
 
@@ -66,6 +69,17 @@ class BlogMutationApi internal constructor(private val transport: RestTransport)
             },
         ).checked(query.blogId, action = "delete")
 
+    suspend fun post(query: SetBlogPinQuery, payload: SetBlogPinPayload): YamiboResult<BlogWriteResponse> =
+        transport.post(
+            route("home", "mod" to "spacecp", "ac" to "blog", "op" to "stick"),
+            blogPinSerializer,
+            target(query.blogId),
+            signedForm(payload.formHash) {
+                append("sticksubmit", "true")
+                append("stickflag", if (payload.pinned) "1" else "0")
+            },
+        ).checked(query.blogId, action = "stick", pinned = payload.pinned)
+
     private fun target(blogId: BlogId?) = Parameters.build { id("blogid", blogId?.value) }
 
     private suspend fun submit(blogId: BlogId?, payload: BlogPayload): YamiboResult<BlogWriteResponse> =
@@ -97,10 +111,10 @@ class BlogMutationApi internal constructor(private val transport: RestTransport)
         }).checked(blogId)
 
     // Only a create can succeed without an ID. An update must never confirm a deletion.
-    private fun YamiboResult<BlogWriteResponse>.checked(expected: BlogId?, action: String? = null) =
+    private fun YamiboResult<BlogWriteResponse>.checked(expected: BlogId?, action: String? = null, pinned: Boolean? = null) =
         flatMapSuccess { result ->
             if (result.operation == "blog" && result.messageCode == "do_success" && result.action == action &&
-                (expected == null || result.blogId == expected)) {
+                result.isPinned == pinned && (expected == null || result.blogId == expected)) {
                 YamiboResult.Success(result)
             } else {
                 YamiboResult.Failure("Unexpected blog write result. Refresh the blog list.")

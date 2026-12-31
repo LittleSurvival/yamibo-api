@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalVersionOverloading::class)
+
 package io.github.littlesurvival.dto.page
 
+import io.github.littlesurvival.dto.model.PermissionFlag
 import io.github.littlesurvival.dto.model.RequiredPermissionFlag
 import io.github.littlesurvival.dto.model.TimeInfo
 import io.github.littlesurvival.dto.model.User
@@ -38,6 +41,9 @@ data class ProfileDetails(
     val credits: Int,
     @SerialName("extcredits") val extendedCredits: List<ProfileCredit>,
     val group: ProfileGroup,
+    /** False covers both hidden and offline members. */
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("is_online") val isOnline: Boolean? = null,
 ) {
     override fun toString(): String = "ProfileDetails(****)"
 }
@@ -46,7 +52,12 @@ data class ProfileDetails(
 data class ProfileCredit(val id: CreditId, val title: String, val unit: String, val value: Int)
 
 @Serializable
-data class ProfileGroup(val id: Int, val title: String, @SerialName("admin_group") val adminGroup: String)
+data class ProfileGroup(
+    val id: Int,
+    val title: String,
+    @SerialName("admin_group") val adminGroup: String,
+    @IntroducedAt("2.0.6") @SerialName("ext_groups") val extendedGroups: List<String>? = null,
+)
 
 @Serializable
 data class ProfileStats(val blogs: Int, val friends: Int, val posts: Int, val threads: Int, @SerialName("online_hours") val onlineHours: Int)
@@ -67,4 +78,9 @@ data class ProfilePermissions(
     @SerialName("is_friend") val isFriend: Boolean,
     @Serializable(with = RequiredPermissionFlag::class)
     @SerialName("is_self") val isSelf: Boolean,
+    /** Profile actions are hints. The friend form checks pending requests and capacity. */
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_add_friend") val canAddFriend: Boolean? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_remove_friend") val canRemoveFriend: Boolean? = null,
 )

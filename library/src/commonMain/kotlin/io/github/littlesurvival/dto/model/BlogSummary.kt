@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalVersionOverloading::class)
+
 package io.github.littlesurvival.dto.model
 
+import io.github.littlesurvival.dto.value.BlogCategoryId
 import io.github.littlesurvival.dto.value.BlogClassId
 import io.github.littlesurvival.dto.value.BlogId
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -26,9 +29,23 @@ data class BlogSummary(
     @SerialName("is_password_protected") val isPasswordProtected: Boolean? = null,
     @SerialName("replies") val replyCount: Int,
     @SerialName("views") val viewCount: Int,
+    @IntroducedAt("2.0.6") @SerialName("catid") val categoryId: BlogCategoryId? = null,
+    @IntroducedAt("2.0.6") @SerialName("catname") val categoryName: String? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("is_pinned") val isPinned: Boolean? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_edit") val canEdit: Boolean? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_delete") val canDelete: Boolean? = null,
+    @IntroducedAt("2.0.6") @Serializable(with = PermissionFlag::class)
+    @SerialName("can_stick") val canStick: Boolean? = null,
 ) {
     override fun toString(): String = "BlogSummary(blogId=$blogId)"
 }
+
+/** The public directory lists only the site category ID and name. */
+@Serializable
+data class BlogCategorySummary(@SerialName("catid") val categoryId: BlogCategoryId, val name: String)
 
 /** List and detail use name. Editor and class-management rows use classname. */
 @OptIn(ExperimentalSerializationApi::class)
